@@ -123,6 +123,7 @@ model Trade {
   price          Decimal   @db.Decimal(20, 8)
   total          Decimal   @db.Decimal(30, 8)
   fee            Decimal   @default(0) @db.Decimal(20, 8)
+  realizedPnl    Decimal?  @db.Decimal(20, 8)
 
   idempotencyKey String
 
