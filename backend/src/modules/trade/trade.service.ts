@@ -265,6 +265,7 @@ export async function executeTrade(
                 price: price.toFixed(8),
                 total: total.toFixed(8),
                 fee: "0",
+                realizedPnl: realizedPnl.toFixed(8),
                 idempotencyKey: input.idempotencyKey,
             },
         });
