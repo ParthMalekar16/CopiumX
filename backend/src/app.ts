@@ -28,7 +28,7 @@ app.use("/api/v1/portfolio", portfolioRoutes);
 app.get("/api/v1/health", (req, res) => {
     res.status(200).json({
         success: true,
-        message: "CryptoSim API is running!",
+        message: "CopiumX API is running!",
         timestamp: new Date()
     });
 });

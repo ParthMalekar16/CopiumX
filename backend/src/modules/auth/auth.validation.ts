@@ -1,6 +1,27 @@
-
 import { z } from "zod";
+export const emailSchema = z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Please enter a valid email address")
+    .refine(
+        (email) => {
+            const domain = email.split("@")[1];
 
+            const blockedDomains = [
+                "example.com",
+                "example.net",
+                "example.org",
+                "test.com",
+                "localhost",
+            ];
+
+            return !blockedDomains.includes(domain);
+        },
+        {
+            message: "Please use a real email address, not a placeholder email",
+        }
+    );
 export const registerSchema = z.object({
     username: z
         .string()
@@ -11,9 +32,7 @@ export const registerSchema = z.object({
             "Username can only contain letters, numbers and underscores"
         ),
 
-    email: z
-        .string()
-        .email("Please enter a valid email address"),
+    email: emailSchema,
 
     password: z
         .string()
@@ -25,9 +44,7 @@ export type RegisterInput = z.infer<typeof registerSchema>;
 
 
 export const loginSchema = z.object({
-    email: z
-        .string()
-        .email("Please enter a valid email address"),
+    email: emailSchema,
 
     password: z
         .string()

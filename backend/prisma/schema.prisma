@@ -1,17 +1,101 @@
-// Prisma Client configuration
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
 }
 
-// PostgreSQL database
 datasource db {
   provider = "postgresql"
 }
 
-// ===================================
-// ENUMS
-// ===================================
+model User {
+  id                         String   @id @default(uuid())
+  username                   String   @unique
+  email                      String   @unique
+  passwordHash               String
+  displayName                String?
+
+  emailVerified              Boolean  @default(false)
+  emailVerificationTokenHash String?  @unique
+  emailVerificationExpiresAt DateTime?
+
+  wallet                     Wallet?
+  holdings                   Holding[]
+  trades                     Trade[]
+
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+}
+
+model Wallet {
+  id        String        @id @default(uuid())
+  userId    String        @unique
+  currency  String        @default("USD")
+  balance   Decimal       @default(0) @db.Decimal(20, 8)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  entries   LedgerEntry[]
+  user      User          @relation(fields: [userId], references: [id])
+}
+
+model LedgerEntry {
+  id           String          @id @default(uuid())
+  walletId     String
+  type         LedgerEntryType
+  amount       Decimal         @db.Decimal(20, 8)
+  balanceAfter Decimal         @db.Decimal(20, 8)
+  description  String?
+  referenceId  String?
+  createdAt    DateTime        @default(now())
+  wallet       Wallet          @relation(fields: [walletId], references: [id])
+
+  @@index([walletId, createdAt])
+}
+
+model Asset {
+  id          String    @id @default(uuid())
+  symbol      String    @unique
+  name        String
+  coingeckoId String    @unique
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  holdings    Holding[]
+  trades      Trade[]
+}
+
+model Holding {
+  id              String   @id @default(uuid())
+  userId          String
+  assetId         String
+  quantity        Decimal  @default(0) @db.Decimal(30, 12)
+  averageBuyPrice Decimal  @default(0) @db.Decimal(20, 8)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  asset           Asset    @relation(fields: [assetId], references: [id])
+  user            User     @relation(fields: [userId], references: [id])
+
+  @@unique([userId, assetId])
+  @@index([userId])
+}
+
+model Trade {
+  id             String    @id @default(uuid())
+  userId         String
+  assetId        String
+  side           TradeSide
+  quantity       Decimal   @db.Decimal(30, 12)
+  price          Decimal   @db.Decimal(20, 8)
+  total          Decimal   @db.Decimal(30, 8)
+  fee            Decimal   @default(0) @db.Decimal(20, 8)
+  idempotencyKey String
+  executedAt     DateTime  @default(now())
+  realizedPnl    Decimal?  @db.Decimal(20, 8)
+  asset          Asset     @relation(fields: [assetId], references: [id])
+  user           User      @relation(fields: [userId], references: [id])
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, executedAt])
+  @@index([assetId, executedAt])
+}
 
 enum LedgerEntryType {
   INITIAL_FUNDING
@@ -25,114 +109,4 @@ enum LedgerEntryType {
 enum TradeSide {
   BUY
   SELL
-}
-
-// ===================================
-// USER
-// ===================================
-
-model User {
-  id           String   @id @default(uuid())
-  username     String   @unique
-  email        String   @unique
-  passwordHash String
-  displayName  String?
-
-  wallet       Wallet?
-  holdings Holding[]
-  trades Trade[]
-
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-}
-
-// ===================================
-// WALLET
-// ===================================
-
-model Wallet {
-  id        String   @id @default(uuid())
-  userId    String   @unique
-  currency  String   @default("USD")
-  balance   Decimal  @default(0) @db.Decimal(20, 8)
-
-  user      User     @relation(fields: [userId], references: [id])
-  entries   LedgerEntry[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-// ===================================
-// LEDGER
-// ===================================
-
-model LedgerEntry {
-  id           String          @id @default(uuid())
-  walletId     String
-  type         LedgerEntryType
-  amount       Decimal         @db.Decimal(20, 8)
-  balanceAfter Decimal         @db.Decimal(20, 8)
-  description  String?
-  referenceId  String?
-
-  wallet       Wallet          @relation(fields: [walletId], references: [id])
-
-  createdAt    DateTime        @default(now())
-
-  @@index([walletId, createdAt])
-}
-model Asset {
-  id          String   @id @default(uuid())
-  symbol      String   @unique
-  name        String
-  coingeckoId String   @unique
-
-  holdings    Holding[]
-  trades Trade[]
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-}
-
-model Holding {
-  id              String   @id @default(uuid())
-  userId          String
-  assetId         String
-
-  quantity        Decimal  @default(0) @db.Decimal(30, 12)
-  averageBuyPrice Decimal  @default(0) @db.Decimal(20, 8)
-
-  user            User     @relation(fields: [userId], references: [id])
-  asset           Asset    @relation(fields: [assetId], references: [id])
-
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  @@unique([userId, assetId])
-  @@index([userId])
-}
-
-model Trade {
-  id             String    @id @default(uuid())
-  userId         String
-  assetId        String
-
-  side           TradeSide
-  quantity       Decimal   @db.Decimal(30, 12)
-  price          Decimal   @db.Decimal(20, 8)
-  total          Decimal   @db.Decimal(30, 8)
-  fee            Decimal   @default(0) @db.Decimal(20, 8)
-  realizedPnl    Decimal?  @db.Decimal(20, 8)
-
-  idempotencyKey String
-
-  user           User      @relation(fields: [userId], references: [id])
-  asset          Asset     @relation(fields: [assetId], references: [id])
-
-  executedAt     DateTime  @default(now())
-
-  @@unique([userId, idempotencyKey])
-  @@index([userId, executedAt])
-  @@index([assetId, executedAt])
 }
