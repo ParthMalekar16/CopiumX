@@ -54,7 +54,6 @@ export default function Home() {
   const [user,setUser]=useState("");
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
-  const [notice,setNotice]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
     fetch(api+"me",{signal:controller.signal,cache:"no-store"}).then(async response=>{
@@ -69,7 +68,6 @@ export default function Home() {
   function switchMode(next:boolean){
     setSignup(next);
     setError("");
-    setNotice("");
   }
 
   async function submit(event:FormEvent<HTMLFormElement>){
@@ -78,7 +76,6 @@ export default function Home() {
     const value=(key:string)=>String(form.get(key)??"");
     const password=value("password");
     const first=value("first").trim(), last=value("last").trim();
-    setNotice("");
     if(signup && (!first || !last)) return setError("Enter your first and last name.");
     if(signup && password!==value("confirm")) return setError("Passwords do not match.");
     setBusy(true);
@@ -91,12 +88,14 @@ export default function Home() {
       const response=await fetch(api+(signup?"register":"login"),{
         method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)
       });
-      const result=await response.json();
-      if(!response.ok) return setError(result.errors?.[0]?.message || result.message);
-      if(signup){
-        switchMode(false);
-        setNotice("Account created. Log in with your new password.");
-      } else setUser(result.data.displayName || result.data.username);
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.data) {
+        setError(result?.errors?.[0]?.message || result?.message ||
+          "Authentication is temporarily unavailable. Please try again.");
+        return;
+      }
+      setSignup(false);
+      setUser(result.data.displayName || result.data.username);
     } catch {
       setError("Couldn’t reach CopiumX. Please try again.");
     } finally {setBusy(false);}
@@ -154,7 +153,6 @@ export default function Home() {
           <Password key={String(signup)} signup={signup}/>
           {signup && <Password signup confirm/>}
         {error && <span role="alert">{error}</span>}
-        {notice && <span role="status">{notice}</span>}
         <button className="primary">{busy?"Please wait…":signup?"Create account":"Log in"}<Icon name="arrow"/></button>
       </fieldset>
     </form>

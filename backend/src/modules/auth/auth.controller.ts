@@ -5,6 +5,18 @@ import { loginSchema } from "./auth.validation";
 import { loginUser } from "./auth.service";
 import { prisma } from "../../config/database";     
 
+import { generateAccessToken } from "../../utils/token";
+
+function setSessionCookie(res: Response, accessToken: string) {
+    res.cookie("accessToken", accessToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 15 * 60 * 1000,
+        path: "/",
+    });
+}
+
 export async function registerController(
     req: Request,
     res: Response
@@ -25,7 +37,9 @@ export async function registerController(
         }
 
         // 2. Register the user
+        if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is not defined");
         const user = await registerUser(validation.data);
+        setSessionCookie(res, generateAccessToken(user.id));
 
         // 3. Return successful response
         return res.status(201).json({
@@ -81,13 +95,7 @@ export async function loginController(
         const { accessToken, user } = await loginUser(validation.data);
 
         // 3. Store JWT in HTTP-only cookie
-        res.cookie("accessToken", accessToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            maxAge: 15 * 60 * 1000,
-            path: "/",
-        });
+        setSessionCookie(res, accessToken);
 
         // 4. Return user information
         return res.status(200).json({
