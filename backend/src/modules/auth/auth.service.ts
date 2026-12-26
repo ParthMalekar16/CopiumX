@@ -31,6 +31,7 @@ export async function registerUser(data: RegisterInput) {
         return tx.user.create({
             data: {
                 username: data.username,
+                displayName: data.displayName,
                 email: data.email,
                 passwordHash,
 

@@ -23,6 +23,7 @@ export const emailSchema = z
         }
     );
 export const registerSchema = z.object({
+    displayName: z.string().trim().min(1).max(121).optional(),
     username: z
         .string()
         .min(3, "Username must have at least 3 characters")
