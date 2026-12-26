@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore, useState, type FormEvent } from "react";
+import Dashboard from "../components/Dashboard/Dashboard";
 import Landscape from "./landscape";
 
 const icons = {
@@ -87,13 +88,12 @@ export default function Home() {
         displayName:first+" "+last,
         username:"cx"+Array.from(crypto.getRandomValues(new Uint8Array(9)), n=>n.toString(16).padStart(2,"0")).join("")
       })};
-      const response=await fetch(api+(user?"logout":signup?"register":"login"),{
-        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(user?{}:payload)
+      const response=await fetch(api+(signup?"register":"login"),{
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)
       });
       const result=await response.json();
       if(!response.ok) return setError(result.errors?.[0]?.message || result.message);
-      if(user) setUser("");
-      else if(signup){
+      if(signup){
         switchMode(false);
         setNotice("Account created. Log in with your new password.");
       } else setUser(result.data.displayName || result.data.username);
@@ -102,20 +102,44 @@ export default function Home() {
     } finally {setBusy(false);}
   }
 
+  async function logout() {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(api + "logout", { method: "POST" });
+      if (!response.ok) throw new Error("Logout failed");
+      setUser("");
+    } catch {
+      setError("Couldn’t log out. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const themeControl = (
+    <button type="button" className="theme" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      onClick={() => {
+        localStorage.theme = dark ? "light" : "dark";
+        window.dispatchEvent(new Event("themechange"));
+      }}>
+      <Icon name={dark ? "sun" : "moon"} />
+    </button>
+  );
+
+  if (user) {
+    return <Dashboard dark={dark} themeControl={themeControl} busy={busy} error={error} onLogout={logout} />;
+  }
+
   return <main className={dark?"dark":""}>
     <Landscape/>
     <header>
       <div className="brand">CopiumX</div>
-      <button className="theme" aria-label={dark?"Switch to light mode":"Switch to dark mode"} onClick={()=>{
-        localStorage.theme=dark?"light":"dark";
-        window.dispatchEvent(new Event("themechange"));
-      }}><Icon name={dark?"sun":"moon"}/></button>
+      {themeControl}
     </header>
     <form onSubmit={submit} onChange={()=>setError("")}>
-      <h1>{user?"Welcome, "+user:signup?"Create account":"Welcome back"}</h1>
-      <p>{user?"You’re logged in.":signup?"Sign up for your CopiumX account.":"Log in to your CopiumX account."}</p>
+      <h1>{signup?"Create account":"Welcome back"}</h1>
+      <p>{signup?"Sign up for your CopiumX account.":"Log in to your CopiumX account."}</p>
       <fieldset disabled={busy}>
-        {!user && <>
           <div className="tabs">
             {["Log in","Sign up"].map((text,i)=><button key={text} type="button" aria-pressed={signup===Boolean(i)} onClick={()=>switchMode(Boolean(i))}>{text}</button>)}
           </div>
@@ -129,10 +153,9 @@ export default function Home() {
           </div>
           <Password key={String(signup)} signup={signup}/>
           {signup && <Password signup confirm/>}
-        </>}
         {error && <span role="alert">{error}</span>}
         {notice && <span role="status">{notice}</span>}
-        <button className="primary">{busy?"Please wait…":user?"Log out":signup?"Create account":"Log in"}<Icon name="arrow"/></button>
+        <button className="primary">{busy?"Please wait…":signup?"Create account":"Log in"}<Icon name="arrow"/></button>
       </fieldset>
     </form>
   </main>;
