@@ -1,69 +1,139 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+import { useEffect, useSyncExternalStore, useState, type FormEvent } from "react";
+import Landscape from "./landscape";
+
+const icons = {
+  mail: "M3 5h18v14H3z M3 6l9 7 9-7",
+  lock: "M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 15v2",
+  eye: "M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  moon: "M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z",
+  sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4",
+  arrow: "M4 12h16m-6-6 6 6-6 6",
+};
+function Icon({name, slash=false}: {name:keyof typeof icons; slash?:boolean}) {
+  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    <path d={icons[name]}/>{slash && <path d="M3 3l18 18"/>}
+  </svg>;
+}
+
+function Password({signup, confirm=false}:{signup:boolean; confirm?:boolean}) {
+  const [shown,setShown]=useState(false);
+  const id=confirm?"confirm":"password";
+  return <div>
+    <label htmlFor={id}>{confirm?"Confirm password":"Password"}</label>
+    <div className="field">
+      <Icon name="lock"/>
+      <input id={id} name={id} type={shown?"text":"password"} required
+        autoComplete={signup?"new-password":"current-password"} minLength={signup?8:1} maxLength={72}
+        placeholder={confirm?"Repeat your password":signup?"At least 8 characters":"Enter your password"}/>
+      <button type="button" aria-label={`${shown?"Hide":"Show"} ${confirm?"confirmed ":""}password`} onClick={()=>setShown(!shown)}>
+        <Icon name="eye" slash={shown}/>
+      </button>
     </div>
-  );
+  </div>;
+}
+
+function readTheme(){
+  return localStorage.theme==="dark" || (!localStorage.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+}
+function subscribeTheme(update:()=>void){
+  window.addEventListener("themechange",update);
+  window.addEventListener("storage",update);
+  return ()=>{
+    window.removeEventListener("themechange",update);
+    window.removeEventListener("storage",update);
+  };
+}
+
+const api="/api/v1/auth/";
+export default function Home() {
+  const dark=useSyncExternalStore(subscribeTheme, readTheme, ()=>false);
+  const [signup,setSignup]=useState(false);
+  const [user,setUser]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  useEffect(()=>{
+    const controller=new AbortController();
+    fetch(api+"me",{signal:controller.signal,cache:"no-store"}).then(async response=>{
+      if(response.ok){
+        const {user}=await response.json();
+        setUser(user.displayName || user.username);
+      }
+    }).catch(()=>{});
+    return ()=>controller.abort();
+  },[]);
+
+  function switchMode(next:boolean){
+    setSignup(next);
+    setError("");
+    setNotice("");
+  }
+
+  async function submit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    const form=new FormData(event.currentTarget);
+    const value=(key:string)=>String(form.get(key)??"");
+    const password=value("password");
+    const first=value("first").trim(), last=value("last").trim();
+    setNotice("");
+    if(signup && (!first || !last)) return setError("Enter your first and last name.");
+    if(signup && password!==value("confirm")) return setError("Passwords do not match.");
+    setBusy(true);
+    setError("");
+    try {
+      const payload={email:value("email").trim(),password,...(signup && {
+        displayName:first+" "+last,
+        username:"cx"+Array.from(crypto.getRandomValues(new Uint8Array(9)), n=>n.toString(16).padStart(2,"0")).join("")
+      })};
+      const response=await fetch(api+(user?"logout":signup?"register":"login"),{
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(user?{}:payload)
+      });
+      const result=await response.json();
+      if(!response.ok) return setError(result.errors?.[0]?.message || result.message);
+      if(user) setUser("");
+      else if(signup){
+        switchMode(false);
+        setNotice("Account created. Log in with your new password.");
+      } else setUser(result.data.displayName || result.data.username);
+    } catch {
+      setError("Couldn’t reach CopiumX. Please try again.");
+    } finally {setBusy(false);}
+  }
+
+  return <main className={dark?"dark":""}>
+    <Landscape/>
+    <header>
+      <div className="brand">CopiumX</div>
+      <button className="theme" aria-label={dark?"Switch to light mode":"Switch to dark mode"} onClick={()=>{
+        localStorage.theme=dark?"light":"dark";
+        window.dispatchEvent(new Event("themechange"));
+      }}><Icon name={dark?"sun":"moon"}/></button>
+    </header>
+    <form onSubmit={submit} onChange={()=>setError("")}>
+      <h1>{user?"Welcome, "+user:signup?"Create account":"Welcome back"}</h1>
+      <p>{user?"You’re logged in.":signup?"Sign up for your CopiumX account.":"Log in to your CopiumX account."}</p>
+      <fieldset disabled={busy}>
+        {!user && <>
+          <div className="tabs">
+            {["Log in","Sign up"].map((text,i)=><button key={text} type="button" aria-pressed={signup===Boolean(i)} onClick={()=>switchMode(Boolean(i))}>{text}</button>)}
+          </div>
+          {signup && <div className="names">
+            <label>First name<input name="first" autoComplete="given-name" placeholder="First name" maxLength={60} required/></label>
+            <label>Last name<input name="last" autoComplete="family-name" placeholder="Last name" maxLength={60} required/></label>
+          </div>}
+          <div>
+            <label htmlFor="email">Email address</label>
+            <div className="field"><Icon name="mail"/><input id="email" name="email" autoComplete="email" type="email" placeholder="you@example.com" required/></div>
+          </div>
+          <Password key={String(signup)} signup={signup}/>
+          {signup && <Password signup confirm/>}
+        </>}
+        {error && <span role="alert">{error}</span>}
+        {notice && <span role="status">{notice}</span>}
+        <button className="primary">{busy?"Please wait…":user?"Log out":signup?"Create account":"Log in"}<Icon name="arrow"/></button>
+      </fieldset>
+    </form>
+  </main>;
 }

@@ -1,26 +1,64 @@
-@import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+* {box-sizing:border-box}
+body,h1,p,fieldset {margin:0}
+body {font:15px Arial,Helvetica,sans-serif}
+main {
+  --paper:#fff; --ink:#282320; --muted:#716b67; --line:#dedbd8; --soft:#f4f2f0;
+  --ridge0:#f9c199; --ridge1:#f7a578; --ridge2:#eb845d; --ridge3:#cf6043; --ridge4:#a64232; --ridge5:#702e2b;
+  position:relative; isolation:isolate; min-height:100svh; display:grid; place-items:center;
+  padding:94px 18px 66px; color:var(--ink); background:linear-gradient(#fff7ec,#ffdfbd 44%,#ffad74 76%);
 }
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+.dark {
+  color-scheme:dark; --paper:#202131; --ink:#fffbf6; --muted:#b8b7c5; --line:#494959; --soft:#161724;
+  --ridge0:#706380; --ridge1:#554e71; --ridge2:#423d61; --ridge3:#312f4e; --ridge4:#22233d; --ridge5:#14172b;
+  background:linear-gradient(#10162e,#474268 40%,#e88d71 77%);
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+.scene,.scene svg,.scene:after {position:absolute; inset:0; width:100%; height:100%}
+.scene {z-index:-1; overflow:hidden; color:#935039}
+.dark .scene {color:#17162f}
+.scene:after {content:""; opacity:.1; background:url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='1' d='M0 0h160v160H0z'/%3E%3C/svg%3E")}
+.sun {position:absolute; top:34%; left:79%; transform:translate(-50%,-50%); width:min(12vw,19vh); aspect-ratio:1; border-radius:50%; background:#fffbe5; box-shadow:0 0 90px 38px #fff1b8aa}
+.dark .sun {background:#fff6db; box-shadow:0 0 70px #fffadb55}
+header,.brand,button,.field,.names,.tabs {display:flex; align-items:center}
+header {position:absolute; inset:26px 4% auto; justify-content:space-between}
+.brand {font-weight:750; font-size:26px; letter-spacing:-1.3px; gap:9px}
+.brand:before {content:""; width:39px; height:34px; background:url(/mark.svg) center/contain no-repeat}
+button,input {font:inherit; color:inherit; border:0; background:transparent}
+button {cursor:pointer; justify-content:center; font-weight:600; padding:0}
+button:disabled {cursor:wait; opacity:.65}
+.theme {width:44px; height:44px; border-radius:50%; background:var(--paper); box-shadow:0 2px 9px #61351614; border:1px solid #98745225}
+form {width:min(100%,448px); padding:42px; background:var(--paper); border-radius:26px; box-shadow:0 24px 68px #59200726,0 4px 14px #5920070a}
+h1,p {text-align:center}
+h1 {font-size:34px; letter-spacing:-1.4px; overflow-wrap:anywhere}
+p {color:var(--muted); margin:10px 0 28px}
+fieldset {border:none; padding:0; min-width:0; display:grid; gap:21px}
+.tabs {padding:4px; background:var(--soft); border-radius:13px; margin-bottom:4px}
+.tabs button {flex:1; height:39px; color:var(--muted); border-radius:10px}
+.tabs [aria-pressed=true] {background:var(--paper); color:var(--ink); box-shadow:0 1px 5px #40220720}
+label {display:block; font-size:14px; font-weight:600}
+.names {gap:12px}
+.names label {min-width:0; flex:1}
+.field,.names input {border:1px solid var(--line); border-radius:11px; margin-top:9px; padding:0 14px; gap:11px; color:var(--muted)}
+input {height:49px; width:100%; min-width:0; padding:0; outline:none; font-size:15px; font-weight:400}
+.field input,.names input {color:var(--ink)}
+input::placeholder {color:var(--muted); opacity:.85}
+svg {flex-shrink:0}
+.field button {height:42px; width:36px; margin-right:-7px; flex-shrink:0}
+.field:focus-within,.names input:focus,button:focus-visible {outline:2px solid #ee693d; outline-offset:2px}
+.primary {margin-top:7px; height:52px; border-radius:12px; background:#e84e20; color:white; gap:10px; font-size:16px; box-shadow:0 4px 10px #e6552326}
+.primary:hover {background:#cf4017}
+button:not(.primary):hover {color:#eb5726}
+[role=alert] {color:#b43212}
+.dark [role=alert] {color:#ffab8a}
+@media(max-width:800px){
+  .sun {left:85%; top:16%}
+  .scene svg {width:145%; left:-20%}
 }
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media(max-width:520px){
+  header {inset:18px 6% auto}
+  .brand {font-size:23px}
+  form {padding:30px 23px; border-radius:21px}
+  h1 {font-size:29px}
+  input,.names input {font-size:16px}
+  fieldset {gap:17px}
+  .names input {padding:0 10px}
 }
