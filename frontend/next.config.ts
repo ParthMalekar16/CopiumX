@@ -3,7 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   devIndicators: false,
   async rewrites() {
-    return [{ source: "/api/v1/auth/:path*", destination: (process.env.API_ORIGIN || "http://127.0.0.1:5000") + "/api/v1/auth/:path*" }];
+    const apiOrigin = process.env.API_ORIGIN || "http://127.0.0.1:5000";
+    return ["/api/v1/auth/:path*", "/api/v1/market/prices", "/api/v1/portfolio"].map((source) => ({
+      source,
+      destination: apiOrigin + source,
+    }));
   },
   cacheComponents: true,
   partialPrefetching: true,

@@ -16,7 +16,7 @@ export async function getPortfolio(userId: string) {
 
     // 2. Fetch all cryptocurrency holdings
     const holdings = await prisma.holding.findMany({
-        where: { userId },
+        where: { userId, quantity: { gt: 0 } },
         include: {
             asset: {
                 select: {
@@ -28,7 +28,7 @@ export async function getPortfolio(userId: string) {
     });
 
     // 3. Fetch current market prices
-    const marketPrices = await getMarketPrices();
+    const marketPrices = holdings.length > 0 ? await getMarketPrices() : [];
 
     // Create a lookup table using cryptocurrency symbols
     const priceMap = new Map(

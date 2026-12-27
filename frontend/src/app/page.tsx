@@ -126,7 +126,7 @@ export default function Home() {
   );
 
   if (user) {
-    return <Dashboard dark={dark} themeControl={themeControl} busy={busy} error={error} onLogout={logout} />;
+    return <Dashboard name={user} dark={dark} themeControl={themeControl} busy={busy} error={error} onLogout={logout} />;
   }
 
   return <main className={dark?"dark":""}>
