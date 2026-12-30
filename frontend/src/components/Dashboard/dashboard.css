@@ -246,6 +246,17 @@ main.dashboard.dark {
   font: inherit;
   font-weight: 400;
 }
+.dashboard-trade-input { position: relative; display: block; }
+.dashboard-trade-input > span {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  inset-inline-start: 10px;
+  pointer-events: none;
+}
+.dashboard-trade-input > span:last-child { inset-inline: auto 10px; }
+.dashboard-trade-input > span:first-child + input { padding-inline-start: 25px; }
+.dashboard-trade-input:has(input + span) input { padding-inline-end: 6em; }
 .dashboard-trade-details { display: grid; gap: 7px; }
 .dashboard-trade-details div { display: flex; justify-content: space-between; gap: 10px; font-size: .84rem; }
 .dashboard-trade-details dt { color: var(--muted); }

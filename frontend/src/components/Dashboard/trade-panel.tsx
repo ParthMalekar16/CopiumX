@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { ApiError, apiJson, jsonPost } from "../../lib/api";
 import { readTradeReceipt, type TradeSide } from "./account-data";
 import { money, quantity, type MarketPrice, type Portfolio } from "./dashboard-data";
+import { quoteTrade, type BuyMode } from "./trade-amount";
 
 type TradeSelection = { symbol: string; side: TradeSide };
 type Order = TradeSelection & { quantity: string; idempotencyKey: string };
@@ -20,6 +21,8 @@ type TradePanelProps = {
 
 export function TradePanel({ assets, holdings, cash, currency, selection, onSelection, onComplete, onSessionExpired }: TradePanelProps) {
   const [units, setUnits] = useState("");
+  const [amount, setAmount] = useState("");
+  const [buyMode, setBuyMode] = useState<BuyMode>("quantity");
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState<Order>();
   const [error, setError] = useState("");
@@ -32,17 +35,21 @@ export function TradePanel({ assets, holdings, cash, currency, selection, onSele
   const side = retry?.side ?? selection?.side ?? "BUY";
   const quote = assets.find((asset) => asset.symbol === symbol)?.price;
   const held = holdings?.find((holding) => holding.symbol === symbol)?.quantity;
-  const validUnits = /^(?=.*[1-9])\d{1,18}(\.\d{1,12})?$/.test(units.trim());
-  const estimate = quote !== undefined && validUnits ? quote * Number(units) : undefined;
+  const mode = side === "BUY" ? buyMode : "quantity";
+  const byAmount = mode === "amount";
+  const draft = byAmount ? amount : units;
+  const estimate = quoteTrade(draft, mode, quote, side === "BUY" ? cash : undefined);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlight.current || !symbol) return;
-    if (!retry && !validUnits) {
-      setError("Enter a positive quantity with up to 12 decimal places.");
+    if (!retry && (estimate.error || !estimate.quantity)) {
+      setError(estimate.error ?? "Enter a valid order size.");
       return;
     }
-    const order = retry ?? { symbol, side, quantity: units.trim(), idempotencyKey: crypto.randomUUID() };
+    const orderQuantity = retry?.quantity ?? estimate.quantity;
+    if (!orderQuantity) return;
+    const order = retry ?? { symbol, side, quantity: orderQuantity, idempotencyKey: crypto.randomUUID() };
     inFlight.current = true;
     setBusy(true);
     setError("");
@@ -55,6 +62,7 @@ export function TradePanel({ assets, holdings, cash, currency, selection, onSele
       setNotice(`${action} ${quantity.format(Number(receipt.quantity))} ${receipt.symbol} for ${money(receipt.total, currency, true)}.${pnl}`);
       setRetry(undefined);
       setUnits("");
+      setAmount("");
       onComplete();
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) {
@@ -62,6 +70,7 @@ export function TradePanel({ assets, holdings, cash, currency, selection, onSele
       } else if (failure instanceof ApiError && failure.status === 409) {
         setRetry(undefined);
         setUnits("");
+        setAmount("");
         setNotice("This order was already processed. Trade history and balances are refreshing.");
         onComplete();
       } else if (failure instanceof ApiError && failure.status === 400) {
@@ -90,6 +99,14 @@ export function TradePanel({ assets, holdings, cash, currency, selection, onSele
           <button type="button" aria-pressed={side === "BUY"} disabled={fieldsDisabled} onClick={() => onSelection({ symbol, side: "BUY" })}>Buy</button>
           <button type="button" aria-pressed={side === "SELL"} disabled={fieldsDisabled} onClick={() => onSelection({ symbol, side: "SELL" })}>Sell</button>
         </div>
+        {side === "BUY" && (
+          <div className="dashboard-filters dashboard-trade-side" role="group" aria-label="Buy by">
+            <button type="button" aria-pressed={byAmount} disabled={fieldsDisabled}
+              onClick={() => { setBuyMode("amount"); setError(""); }}>USD amount</button>
+            <button type="button" aria-pressed={!byAmount} disabled={fieldsDisabled}
+              onClick={() => { setBuyMode("quantity"); setError(""); }}>Coin quantity</button>
+          </div>
+        )}
         <div className="dashboard-trade-fields">
           <label>Asset
             <select value={symbol} disabled={fieldsDisabled || options.size === 0}
@@ -98,9 +115,17 @@ export function TradePanel({ assets, holdings, cash, currency, selection, onSele
               {[...options].map(([ticker, name]) => <option key={ticker} value={ticker}>{name} ({ticker})</option>)}
             </select>
           </label>
-          <label>Quantity
-            <input value={retry?.quantity ?? units} onChange={(event) => setUnits(event.target.value)}
-              inputMode="decimal" placeholder="0.00" maxLength={31} disabled={fieldsDisabled} />
+          <label>{byAmount ? "Amount in USD" : "Quantity"}
+            <span className="dashboard-trade-input">
+              {byAmount && <span aria-hidden="true">$</span>}
+              <input value={draft} onChange={(event) => {
+                if (byAmount) setAmount(event.target.value);
+                else setUnits(event.target.value);
+                setError("");
+              }} inputMode="decimal" placeholder={byAmount ? "0.00" : "0.000000"} maxLength={byAmount ? 21 : 31}
+                disabled={fieldsDisabled} />
+              {!byAmount && symbol && <span aria-hidden="true">{symbol}</span>}
+            </span>
           </label>
         </div>
         <dl className="dashboard-trade-details">
@@ -108,10 +133,14 @@ export function TradePanel({ assets, holdings, cash, currency, selection, onSele
             {side === "BUY" ? (cash === undefined ? "—" : money(cash, currency))
               : holdings && symbol ? `${quantity.format(Number(held ?? 0))} ${symbol}` : "—"}
           </dd></div>
-          <div><dt>{side === "BUY" ? "Estimated cost" : "Estimated proceeds"}</dt>
-            <dd>{estimate === undefined ? "—" : money(estimate, "USD", true)}</dd></div>
+          <div><dt>{byAmount ? "Estimated quantity received" : side === "BUY" ? "Estimated cost" : "Estimated proceeds"}</dt>
+            <dd>{byAmount
+              ? (estimate.quantity ? `≈ ${estimate.quantity} ${symbol}` : "—")
+              : (estimate.cost ? money(estimate.cost, "USD", true) : "—")}</dd></div>
         </dl>
-        <p className="dashboard-trade-caption">The server uses the market price at execution.</p>
+        <p className="dashboard-trade-caption">{byAmount
+          ? "The USD amount sets the estimated order size. Your final cost may change with the execution price."
+          : "The server uses the market price at execution."}</p>
         {error && <p className="dashboard-notice" role="alert">{error}</p>}
         {notice && <p className="dashboard-trade-success" role="status">{notice}</p>}
         <button type="submit" className="dashboard-button dashboard-order" disabled={busy || !symbol}>
