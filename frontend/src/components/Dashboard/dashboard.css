@@ -66,14 +66,7 @@ main.dashboard.dark {
   font-weight: 700;
 }
 .dashboard-sidebar nav a:hover,
-.dashboard:not(:has(:target)) nav a[href="#overview"],
-.dashboard:has(#overview:target) nav a[href="#overview"],
-.dashboard:has(#price-chart:target) nav a[href="#price-chart"],
-.dashboard:has(#markets:target) nav a[href="#markets"],
-.dashboard:has(#trade:target) nav a[href="#trade"],
-.dashboard:has(#holdings:target) nav a[href="#holdings"],
-.dashboard:has(#wallet:target) nav a[href="#wallet"],
-.dashboard:has(#activity:target) nav a[href="#activity"] { background: var(--soft); color: var(--ink); }
+.dashboard-sidebar nav a[aria-current="page"] { background: var(--soft); color: var(--ink); }
 #price-chart:target, #trade:target, #wallet:target, #activity:target { border-color: var(--accent); }
 .dashboard-profile {
   display: flex;

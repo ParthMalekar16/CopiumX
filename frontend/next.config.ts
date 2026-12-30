@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  typedRoutes: true,
   async rewrites() {
     const apiOrigin = process.env.API_ORIGIN || "http://127.0.0.1:5000";
     return [

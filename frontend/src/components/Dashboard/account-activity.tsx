@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowLeft, ArrowRight, History, Wallet } from "lucide-react";
 import { useState } from "react";
 import { activityDate, type readTradeHistory, type readWallet, type readWalletTransactions } from "./account-data";
@@ -40,7 +41,7 @@ export function WalletPanel({ wallet }: { wallet: Resource<WalletData> }) {
         {wallet.data && <p className="dashboard-wallet-label">As of {activityDate.format(new Date(wallet.data.updatedAt))}</p>}
         {wallet.error && <p className="dashboard-notice" role="alert">{wallet.error}{wallet.data ? " Showing the last available balance." : ""}</p>}
         {!wallet.data && wallet.loading && <p role="status">Loading wallet…</p>}
-        <a className="dashboard-text-link" href="#activity">View account activity <ArrowRight size={16} aria-hidden="true" /></a>
+        <Link className="dashboard-text-link" href="/activity">View account activity <ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
     </section>
   );

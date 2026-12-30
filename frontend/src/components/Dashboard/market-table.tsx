@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, Search, X } from "lucide-react";
 import { useState } from "react";
 import { clock, money, percent, type Market } from "./dashboard-data";
@@ -97,10 +98,10 @@ export function MarketTable({ data, loading, error, checkedAt, onTrade, onChart 
                       {change === null ? "—" : percent.format(change / 100)}
                     </span></td>
                     <td><div className="market-row-actions">
-                      <a className="dashboard-text-link" href="#price-chart" onClick={() => onChart(coin.symbol)}
-                        aria-label={`Chart ${coin.symbol}`}>Chart</a>
-                      <a className="dashboard-text-link" href="#trade" onClick={() => onTrade(coin.symbol)}
-                        aria-label={`Trade ${coin.symbol}`}>Trade</a>
+                      <Link className="dashboard-text-link" href="/charts" onClick={() => onChart(coin.symbol)}
+                        aria-label={`Chart ${coin.symbol}`}>Chart</Link>
+                      <Link className="dashboard-text-link" href="/wallet#trade" onClick={() => onTrade(coin.symbol)}
+                        aria-label={`Trade ${coin.symbol}`}>Trade</Link>
                     </div></td>
                   </tr>
                 );

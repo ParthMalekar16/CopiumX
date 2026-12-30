@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, Maximize2, Minimize2, Minus, Plus, Radio, RotateCcw } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { intervals, useChartFeed, type ChartAsset, type ChartInterval } from "./chart-feed";
@@ -66,9 +67,9 @@ export function PriceChart({ assets, symbol, loading, onSelect, onBuy, dark }: P
             {!assets.length && <option value="">No assets available</option>}
             {assets.map(({ symbol, name }) => <option key={symbol} value={symbol}>{name} ({symbol})</option>)}
           </select>
-          {symbol && <a className="dashboard-button chart-buy" href="#trade" onClick={() => onBuy(symbol)}>
+          {symbol && <Link className="dashboard-button chart-buy" href="/wallet#trade" onClick={() => onBuy(symbol)}>
             Buy {symbol} <ArrowUpRight size={16} aria-hidden="true" />
-          </a>}
+          </Link>}
         </div>
       </div>
       {symbol && (
