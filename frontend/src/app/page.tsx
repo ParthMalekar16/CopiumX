@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useSyncExternalStore, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useSyncExternalStore, useState, type FormEvent } from "react";
 import Dashboard from "../components/Dashboard/Dashboard";
+import { ApiError, apiJson, isRecord, jsonPost } from "../lib/api";
 import Landscape from "./landscape";
 
 const icons = {
@@ -48,21 +49,54 @@ function subscribeTheme(update:()=>void){
 }
 
 const api="/api/v1/auth/";
+
+function accountName(body: unknown, key: "user" | "data") {
+  if (isRecord(body) && body.success === true) {
+    const account = body[key];
+    if (isRecord(account) && typeof account.username === "string" && account.username) {
+      return typeof account.displayName === "string" && account.displayName.trim()
+        ? account.displayName : account.username;
+    }
+  }
+  throw new Error("The server returned an invalid account response.");
+}
+
 export default function Home() {
   const dark=useSyncExternalStore(subscribeTheme, readTheme, ()=>false);
   const [signup,setSignup]=useState(false);
   const [user,setUser]=useState("");
   const [busy,setBusy]=useState(false);
+  const [checking,setChecking]=useState(true);
   const [error,setError]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
-    fetch(api+"me",{signal:controller.signal,cache:"no-store"}).then(async response=>{
-      if(response.ok){
-        const {user}=await response.json();
-        setUser(user.displayName || user.username);
+    const timer=window.setTimeout(()=>controller.abort(), 10000);
+    let mounted=true;
+    async function restore() {
+      try {
+        const name=accountName(await apiJson(api+"me",{signal:controller.signal}),"user");
+        if(mounted) setUser(name);
+      } catch (failure) {
+        if(mounted && !(failure instanceof ApiError && [401,404].includes(failure.status))) {
+          setError("Couldn't restore your session. Try logging in again.");
+        }
+      } finally {
+        window.clearTimeout(timer);
+        if(mounted) setChecking(false);
       }
-    }).catch(()=>{});
-    return ()=>controller.abort();
+    }
+    void restore();
+    return ()=>{
+      mounted=false;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  },[]);
+
+  const sessionExpired=useCallback(()=>{
+    setUser("");
+    setSignup(false);
+    setError("Your session expired. Log in to continue.");
   },[]);
 
   function switchMode(next:boolean){
@@ -85,19 +119,11 @@ export default function Home() {
         displayName:first+" "+last,
         username:"cx"+Array.from(crypto.getRandomValues(new Uint8Array(9)), n=>n.toString(16).padStart(2,"0")).join("")
       })};
-      const response=await fetch(api+(signup?"register":"login"),{
-        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok || !result?.data) {
-        setError(result?.errors?.[0]?.message || result?.message ||
-          "Authentication is temporarily unavailable. Please try again.");
-        return;
-      }
+      const name=accountName(await apiJson(api+(signup?"register":"login"),jsonPost(payload)),"data");
       setSignup(false);
-      setUser(result.data.displayName || result.data.username);
-    } catch {
-      setError("Couldn’t reach CopiumX. Please try again.");
+      setUser(name);
+    } catch (failure) {
+      setError(failure instanceof ApiError ? failure.message : "Couldn’t complete authentication. Please try again.");
     } finally {setBusy(false);}
   }
 
@@ -105,8 +131,7 @@ export default function Home() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(api + "logout", { method: "POST" });
-      if (!response.ok) throw new Error("Logout failed");
+      await apiJson(api+"logout",{method:"POST",signal:AbortSignal.timeout(10000)});
       setUser("");
     } catch {
       setError("Couldn’t log out. Please try again.");
@@ -126,7 +151,8 @@ export default function Home() {
   );
 
   if (user) {
-    return <Dashboard name={user} dark={dark} themeControl={themeControl} busy={busy} error={error} onLogout={logout} />;
+    return <Dashboard name={user} dark={dark} themeControl={themeControl} busy={busy} error={error}
+      onLogout={logout} onSessionExpired={sessionExpired} />;
   }
 
   return <main className={dark?"dark":""}>
@@ -138,7 +164,7 @@ export default function Home() {
     <form onSubmit={submit} onChange={()=>setError("")}>
       <h1>{signup?"Create account":"Welcome back"}</h1>
       <p>{signup?"Sign up for your CopiumX account.":"Log in to your CopiumX account."}</p>
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy || checking}>
           <div className="tabs">
             {["Log in","Sign up"].map((text,i)=><button key={text} type="button" aria-pressed={signup===Boolean(i)} onClick={()=>switchMode(Boolean(i))}>{text}</button>)}
           </div>
@@ -153,7 +179,7 @@ export default function Home() {
           <Password key={String(signup)} signup={signup}/>
           {signup && <Password signup confirm/>}
         {error && <span role="alert">{error}</span>}
-        <button className="primary">{busy?"Please wait…":signup?"Create account":"Log in"}<Icon name="arrow"/></button>
+        <button className="primary">{checking?"Checking session…":busy?"Please wait…":signup?"Create account":"Log in"}<Icon name="arrow"/></button>
       </fieldset>
     </form>
   </main>;

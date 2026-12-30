@@ -8,7 +8,9 @@ import Decimal from "decimal.js";
 const COINGECKO_API_URL =
     "https://api.coingecko.com/api/v3/simple/price";
 
-export async function getMarketPrices() {
+let pendingPrices: Promise<MarketPrice[]> | undefined;
+
+export async function getMarketPrices(): Promise<MarketPrice[]> {
     const cachedPrices = getCachedPrices();
 
     if (cachedPrices) {
@@ -16,12 +18,16 @@ export async function getMarketPrices() {
         return cachedPrices;
     }
 
-    console.log("Market cache: MISS");
-    const apiKey = process.env.COINGECKO_API_KEY;
-
-    if (!apiKey) {
-        throw new Error("COINGECKO_API_KEY is not configured");
+    if (!pendingPrices) {
+        pendingPrices = loadMarketPrices().finally(() => {
+            pendingPrices = undefined;
+        });
     }
+    return pendingPrices;
+}
+
+async function loadMarketPrices(): Promise<MarketPrice[]> {
+    const apiKey = process.env.COINGECKO_API_KEY;
 
     // Get all supported cryptocurrencies from our database.
     const assets = await prisma.asset.findMany({
@@ -33,7 +39,11 @@ export async function getMarketPrices() {
     });
 
     if (assets.length === 0) {
-        throw new Error("No supported assets found");
+        setCachedPrices([]);
+        return [];
+    }
+    if (!apiKey) {
+        throw new Error("COINGECKO_API_KEY is not configured");
     }
 
     // Prepare the CoinGecko request.

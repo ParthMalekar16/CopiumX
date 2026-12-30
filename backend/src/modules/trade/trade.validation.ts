@@ -13,8 +13,8 @@ export const tradeSchema = z.object({
     quantity: z
         .string()
         .regex(
-            /^(?=.*[1-9])\d+(\.\d{1,12})?$/,
-            "Quantity must be a positive number with up to 12 decimal places"
+            /^(?=.*[1-9])\d{1,18}(\.\d{1,12})?$/,
+            "Quantity must be positive, with up to 18 whole digits and 12 decimal places"
         ),
         idempotencyKey: z.string().uuid(),
 });

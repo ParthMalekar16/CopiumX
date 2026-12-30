@@ -1,12 +1,11 @@
 
-import type { Request, Response, NextFunction } from "express";
+import type { Request, Response } from "express";
 
 import { getTradeHistory } from "./trade.history.service";
 
 export async function getTradeHistoryController(
     req: Request,
-    res: Response,
-    next: NextFunction
+    res: Response
 ) {
     try {
         const userId = req.user?.userId;
@@ -18,15 +17,16 @@ export async function getTradeHistoryController(
             });
         }
 
-        const page = Number(req.query.page) || 1;
-        const limit = Number(req.query.limit) || 10;
+        const page = req.query.page === undefined ? 1 : Number(req.query.page);
+        const limit = req.query.limit === undefined ? 10 : Number(req.query.limit);
 
         if (
-            !Number.isInteger(page) ||
-            !Number.isInteger(limit) ||
+            !Number.isSafeInteger(page) ||
+            !Number.isSafeInteger(limit) ||
             page < 1 ||
             limit < 1 ||
-            limit > 100
+            limit > 100 ||
+            (page - 1) * limit > 2_147_483_647
         ) {
             return res.status(400).json({
                 success: false,
@@ -41,6 +41,10 @@ export async function getTradeHistoryController(
             ...result,
         });
     } catch (error) {
-        next(error);
+        console.error("Get trade history error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Unable to load trade history",
+        });
     }
 }

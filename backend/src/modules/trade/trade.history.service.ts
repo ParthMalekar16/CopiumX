@@ -22,9 +22,7 @@ export async function getTradeHistory(
                     },
                 },
             },
-            orderBy: {
-                executedAt: "desc",
-            },
+            orderBy: [{ executedAt: "desc" }, { id: "desc" }],
             skip,
             take: limit,
         }),

@@ -10,6 +10,14 @@ export async function executeTrade(
     userId: string,
     input: TradeInput
 ) {
+    const tradeRequest = { userId, idempotencyKey: input.idempotencyKey };
+    const alreadyProcessed = "This trade request has already been processed";
+    const existingTrade = await prisma.trade.findUnique({
+        where: { userId_idempotencyKey: tradeRequest },
+        select: { id: true },
+    });
+    if (existingTrade) throw new Error(alreadyProcessed);
+
     // 1. Fetch the latest cryptocurrency price
     const price = await getFreshMarketPrice(input.symbol);
 
@@ -28,19 +36,17 @@ export async function executeTrade(
     // 4. Execute the trade inside a database transaction
     const result = await prisma.$transaction(async (tx) => {
 
-        // Prevent processing the same request twice
-        const existingTrade = await tx.trade.findUnique({
-            where: {
-                userId_idempotencyKey: {
-                    userId,
-                    idempotencyKey: input.idempotencyKey,
-                },
-            },
-        });
+        // Serialize a user's buys and sells before touching any holdings.
+        const wallets = await tx.$queryRaw<{ id: string }[]>`
+            SELECT "id" FROM "Wallet" WHERE "userId" = ${userId} FOR UPDATE
+        `;
+        if (!wallets.length) throw new Error("Wallet not found");
 
-        if (existingTrade) {
-            throw new Error("This trade request has already been processed");
-        }
+        const duplicate = await tx.trade.findUnique({
+            where: { userId_idempotencyKey: tradeRequest },
+            select: { id: true },
+        });
+        if (duplicate) throw new Error(alreadyProcessed);
 
         // Find the cryptocurrency
         const asset = await tx.asset.findUnique({

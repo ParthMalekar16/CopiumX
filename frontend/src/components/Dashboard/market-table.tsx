@@ -32,9 +32,11 @@ type MarketTableProps = {
   loading: boolean;
   error?: string;
   checkedAt?: Date;
+  onTrade: (symbol: string) => void;
+  onChart: (symbol: string) => void;
 };
 
-export function MarketTable({ data, loading, error, checkedAt }: MarketTableProps) {
+export function MarketTable({ data, loading, error, checkedAt, onTrade, onChart }: MarketTableProps) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState("name");
@@ -80,7 +82,7 @@ export function MarketTable({ data, loading, error, checkedAt }: MarketTableProp
       {prices.length > 0 ? (
         <div className="dashboard-table-wrap">
           <table className="dashboard-table">
-            <thead><tr><th scope="col">Asset</th><th scope="col">Price</th><th scope="col">24h change</th></tr></thead>
+            <thead><tr><th scope="col">Asset</th><th scope="col">Price</th><th scope="col">24h change</th><th scope="col">Action</th></tr></thead>
             <tbody>
               {prices.map((coin) => {
                 const change = coin.priceChange24h;
@@ -94,6 +96,12 @@ export function MarketTable({ data, loading, error, checkedAt }: MarketTableProp
                       {direction === "loss" && <ArrowDownRight size={15} aria-hidden="true" />}
                       {change === null ? "—" : percent.format(change / 100)}
                     </span></td>
+                    <td><div className="market-row-actions">
+                      <a className="dashboard-text-link" href="#price-chart" onClick={() => onChart(coin.symbol)}
+                        aria-label={`Chart ${coin.symbol}`}>Chart</a>
+                      <a className="dashboard-text-link" href="#trade" onClick={() => onTrade(coin.symbol)}
+                        aria-label={`Trade ${coin.symbol}`}>Trade</a>
+                    </div></td>
                   </tr>
                 );
               })}

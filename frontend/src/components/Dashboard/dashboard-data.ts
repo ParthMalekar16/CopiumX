@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ApiError, apiJson, isRecord } from "../../lib/api";
 
 export type MarketPrice = {
   symbol: string;
@@ -31,52 +32,58 @@ export function useDashboardData<T>(path: string, revision: number, read: (body:
   const [state, setState] = useState<{
     data?: T;
     error?: string;
+    sessionExpired?: boolean;
     checkedAt?: Date;
+    path?: string;
     revision: number;
   }>({ revision: -1 });
 
   useEffect(() => {
     const controller = new AbortController();
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(25_000)]);
+    const timer = window.setTimeout(() => controller.abort(), 25_000);
+    let mounted = true;
 
     async function load() {
       try {
-        const response = await fetch(path, { cache: "no-store", signal });
-        if (response.status === 401) throw new Error("Your session expired. Sign in again to see your portfolio.");
-        if (!response.ok) throw new Error("Data is temporarily unavailable. Try refreshing.");
-        const data = read(await response.json());
-        if (!controller.signal.aborted) setState({ data, revision, checkedAt: new Date() });
+        const data = read(await apiJson(path, { signal: controller.signal }));
+        if (mounted) setState({ data, path, revision, checkedAt: new Date() });
       } catch (error) {
-        if (controller.signal.aborted) return;
+        if (!mounted) return;
+        const sessionExpired = error instanceof ApiError && error.status === 401;
         setState((previous) => ({
-          ...previous,
-          // Discard private values once the server rejects the session.
-          data: error instanceof Error && error.message.startsWith("Your session expired") ? undefined : previous.data,
-          error: error instanceof SyntaxError
-            ? "The server returned an unreadable response. Try refreshing."
-            : error instanceof Error && ["TimeoutError", "TypeError"].includes(error.name)
-              ? "The connection failed. Try refreshing."
-              : error instanceof Error ? error.message : "Could not load data. Try refreshing.",
+          data: !sessionExpired && previous.path === path ? previous.data : undefined,
+          checkedAt: previous.path === path ? previous.checkedAt : undefined,
+          sessionExpired,
+          error: controller.signal.aborted || error instanceof TypeError ? "The connection failed. Try refreshing."
+            : error instanceof Error ? error.message : "Could not load data. Try refreshing.",
+          path,
           revision,
         }));
+      } finally {
+        window.clearTimeout(timer);
       }
     }
 
     void load();
-    return () => controller.abort();
+    return () => {
+      mounted = false;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [path, read, revision]);
 
-  return { ...state, loading: state.revision !== revision };
+  return {
+    ...(state.path === path ? state : undefined),
+    loading: state.path !== path || state.revision !== revision,
+  };
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
 const isNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
-const isDecimal = (value: unknown): value is string =>
+export const isDecimal = (value: unknown): value is string =>
   typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value));
 
-function invalidResponse(): never {
+export function invalidResponse(): never {
   throw new Error("The server returned unexpected data. Try refreshing.");
 }
 
@@ -125,7 +132,7 @@ export function money(value: number | string, currency = "USD", quote = false) {
 }
 
 export const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
-export const quantity = new Intl.NumberFormat("en-US", { maximumFractionDigits: 8 });
+export const quantity = new Intl.NumberFormat("en-US", { maximumFractionDigits: 12 });
 export const percent = new Intl.NumberFormat("en-US", {
   style: "percent",
   maximumFractionDigits: 2,

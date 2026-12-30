@@ -14,8 +14,13 @@ async function startServer() {
         console.log("Connected to PostgreSQL through Prisma!");
 
         // Start Express server only after DB connection
-        app.listen(PORT, () => {
+        const server = app.listen(PORT);
+        server.once("listening", () => {
             console.log(`CopiumX API running on port ${PORT}`);
+        });
+        server.once("error", (error) => {
+            console.error("Failed to start CopiumX API:", error.message);
+            process.exit(1);
         });
 
     } catch (error) {

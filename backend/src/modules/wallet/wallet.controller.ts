@@ -93,9 +93,7 @@ export async function getWalletTransactionsController(
             where: {
                 walletId: wallet.id,
             },
-            orderBy: {
-                createdAt: "desc",
-            },
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         });
 
         return res.status(200).json({

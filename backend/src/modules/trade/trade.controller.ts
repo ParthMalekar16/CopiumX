@@ -49,7 +49,10 @@ export async function executeTradeController(
         if (
             message === "Insufficient wallet balance or wallet not found" ||
             message === "Trade value is too small" ||
-            message === "SELL trades are not implemented yet"
+            message === "You do not own this cryptocurrency" ||
+            message === "Insufficient cryptocurrency holdings" ||
+            message === "Wallet not found" ||
+            message === "Unsupported cryptocurrency"
         ) {
             return res.status(400).json({
                 success: false,
@@ -59,13 +62,6 @@ export async function executeTradeController(
 
         if (message === "This trade request has already been processed") {
             return res.status(409).json({
-                success: false,
-                message,
-            });
-        }
-
-        if (message === "Unsupported cryptocurrency") {
-            return res.status(400).json({
                 success: false,
                 message,
             });

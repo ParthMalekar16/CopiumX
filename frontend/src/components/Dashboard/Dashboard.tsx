@@ -1,9 +1,14 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, ChartNoAxesCombined, Coins, LayoutGrid, LogOut, RefreshCw, Wallet } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { ArrowDownRight, ArrowDownUp, ArrowUpRight, ChartNoAxesCombined, ChartCandlestick, Coins, History, LayoutGrid, LogOut, RefreshCw, Wallet } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { clock, money, quantity, readMarket, readPortfolio, useDashboardData } from "./dashboard-data";
+import { readTradeHistory, readWallet, readWalletTransactions, type TradeSide } from "./account-data";
+import { AccountActivity, WalletPanel } from "./account-activity";
 import { Asset, MarketTable } from "./market-table";
+import { TradePanel } from "./trade-panel";
+import { PriceChart } from "./price-chart";
+import { readChartAssets } from "./chart-feed";
 import "./dashboard.css";
 
 type DashboardProps = {
@@ -13,16 +18,39 @@ type DashboardProps = {
   busy: boolean;
   error: string;
   onLogout: () => void;
+  onSessionExpired: () => void;
 };
 
 const allocation = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
 
-export default function Dashboard({ name, dark, themeControl, busy, error, onLogout }: DashboardProps) {
+export default function Dashboard({ name, dark, themeControl, busy, error, onLogout, onSessionExpired }: DashboardProps) {
   const [revision, setRevision] = useState(0);
+  const [tradePage, setTradePage] = useState(1);
+  const [chartSymbol, setChartSymbol] = useState("BTC");
+  const [selection, setSelection] = useState<{ symbol: string; side: TradeSide } | null>(null);
   const portfolio = useDashboardData("/api/v1/portfolio", revision, readPortfolio);
   const market = useDashboardData("/api/v1/market/prices", revision, readMarket);
-  const refreshing = portfolio.loading || market.loading;
+  const catalog = useDashboardData("/api/v1/market/assets", revision, readChartAssets);
+  const wallet = useDashboardData("/api/v1/wallet", revision, readWallet);
+  const ledger = useDashboardData("/api/v1/wallet/transactions", revision, readWalletTransactions);
+  const trades = useDashboardData(`/api/v1/trades?page=${tradePage}&limit=10`, revision, readTradeHistory);
+  const sessionExpired = portfolio.sessionExpired || wallet.sessionExpired || ledger.sessionExpired || trades.sessionExpired;
+  useEffect(() => {
+    if (sessionExpired) onSessionExpired();
+  }, [sessionExpired, onSessionExpired]);
+
+  const refreshing = portfolio.loading || market.loading || wallet.loading;
+  const assets = market.data?.prices ?? [];
+  const chartAssets = catalog.data ?? assets;
+  const visibleChartSymbol = chartAssets.some((asset) => asset.symbol === chartSymbol)
+    ? chartSymbol : chartAssets[0]?.symbol ?? "";
+  const refresh = () => setRevision((value) => value + 1);
+  const tradeCompleted = () => {
+    setTradePage(1);
+    refresh();
+  };
   const balance = portfolio.data;
+  const currency = wallet.data?.currency ?? balance?.currency ?? "USD";
   const hasAllocation = balance && Number(balance.totalPortfolioValue) > 0;
   const investedShare = hasAllocation
     ? Math.min(1, Math.max(0, Number(balance.holdingsValue) / Number(balance.totalPortfolioValue)))
@@ -38,8 +66,12 @@ export default function Dashboard({ name, dark, themeControl, busy, error, onLog
         <a className="brand" href="#overview">CopiumX</a>
         <nav aria-label="Dashboard navigation">
           <a href="#overview"><LayoutGrid size={18} aria-hidden="true" /> Overview</a>
+          <a href="#price-chart"><ChartCandlestick size={18} aria-hidden="true" /> Chart</a>
           <a href="#markets"><ChartNoAxesCombined size={18} aria-hidden="true" /> Markets</a>
-          <a href="#holdings"><Wallet size={18} aria-hidden="true" /> Holdings</a>
+          <a href="#trade"><ArrowDownUp size={18} aria-hidden="true" /> Trade</a>
+          <a href="#holdings"><Coins size={18} aria-hidden="true" /> Holdings</a>
+          <a href="#wallet"><Wallet size={18} aria-hidden="true" /> Wallet</a>
+          <a href="#activity"><History size={18} aria-hidden="true" /> Activity</a>
         </nav>
         <div className="dashboard-profile">
           <span aria-hidden="true">{initials}</span><strong title={name}>{name}</strong>
@@ -61,7 +93,7 @@ export default function Dashboard({ name, dark, themeControl, busy, error, onLog
           <div className="dashboard-balance">
             <div className="dashboard-balance-heading">
               <h2 id="net-worth-heading"><Wallet size={18} aria-hidden="true" /> Net worth</h2>
-              <button type="button" className="dashboard-button dashboard-refresh" onClick={() => setRevision((value) => value + 1)}
+              <button type="button" className="dashboard-button dashboard-refresh" onClick={refresh}
                 disabled={refreshing}>
                 <RefreshCw size={15} aria-hidden="true" /> {refreshing ? "Refreshing…" : "Refresh"}
               </button>
@@ -99,7 +131,18 @@ export default function Dashboard({ name, dark, themeControl, busy, error, onLog
         </section>
         {portfolio.error && <p className="dashboard-notice" role="alert">{portfolio.error}</p>}
 
-        <MarketTable data={market.data} loading={market.loading} error={market.error} checkedAt={market.checkedAt} />
+        <PriceChart assets={chartAssets} symbol={visibleChartSymbol} loading={catalog.loading || market.loading} dark={dark}
+          onSelect={setChartSymbol} onBuy={(symbol) => setSelection({ symbol, side: "BUY" })} />
+
+        <div className="dashboard-account-grid">
+          <TradePanel assets={assets} holdings={balance?.holdings}
+            cash={wallet.data?.balance ?? balance?.cashBalance} currency={currency}
+            selection={selection} onSelection={setSelection} onComplete={tradeCompleted} onSessionExpired={onSessionExpired} />
+          <WalletPanel wallet={wallet} />
+        </div>
+
+        <MarketTable data={market.data} loading={market.loading} error={market.error} checkedAt={market.checkedAt}
+          onChart={setChartSymbol} onTrade={(symbol) => setSelection({ symbol, side: "BUY" })} />
 
         <section className="dashboard-panel" id="holdings" aria-labelledby="holdings-heading" aria-busy={portfolio.loading}>
           <div className="dashboard-section-title">
@@ -109,7 +152,7 @@ export default function Dashboard({ name, dark, themeControl, busy, error, onLog
           {balance?.holdings.length ? (
             <div className="dashboard-table-wrap">
               <table className="dashboard-table">
-                <thead><tr><th scope="col">Asset</th><th scope="col">Quantity</th><th scope="col">Value</th><th scope="col">Unrealized P&L</th></tr></thead>
+                <thead><tr><th scope="col">Asset</th><th scope="col">Quantity</th><th scope="col">Value</th><th scope="col">Unrealized P&L</th><th scope="col">Action</th></tr></thead>
                 <tbody>
                   {balance.holdings.map((holding) => (
                     <tr key={holding.symbol}>
@@ -119,6 +162,8 @@ export default function Dashboard({ name, dark, themeControl, busy, error, onLog
                       <td className={Number(holding.unrealizedPnl) > 0 ? "gain" : Number(holding.unrealizedPnl) < 0 ? "loss" : ""}>
                         {Number(holding.unrealizedPnl) > 0 ? "+" : ""}{portfolioValue(holding.unrealizedPnl)}
                       </td>
+                      <td><a className="dashboard-text-link" href="#trade" aria-label={`Sell ${holding.symbol}`}
+                        onClick={() => setSelection({ symbol: holding.symbol, side: "SELL" })}>Sell</a></td>
                     </tr>
                   ))}
                 </tbody>
@@ -128,6 +173,8 @@ export default function Dashboard({ name, dark, themeControl, busy, error, onLog
             {portfolio.loading && !balance ? "Loading your holdings…" : balance ? "No crypto holdings yet." : "Holdings unavailable."}
           </p>}
         </section>
+        <AccountActivity trades={trades} ledger={ledger} currency={currency}
+          page={tradePage} onPage={setTradePage} onRefresh={refresh} />
       </div>
     </main>
   );
