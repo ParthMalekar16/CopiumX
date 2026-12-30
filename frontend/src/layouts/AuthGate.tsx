@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useSyncExternalStore, useState, type FormEvent, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import type { Route } from "next";
 import { AppLayout } from "./AppLayout";
+import { routes } from "./routes";
 import { ApiError, apiJson, isRecord, jsonPost } from "../lib/api";
 import Landscape from "../app/landscape";
 
@@ -50,54 +53,99 @@ function subscribeTheme(update:()=>void){
 
 const api="/api/v1/auth/";
 
-function accountName(body: unknown, key: "user" | "data") {
+type Account = { username: string; displayName: string };
+type Session =
+  | { status: "checking" | "anonymous" | "unavailable" }
+  | { status: "authenticated"; user: Account };
+
+function readAccount(body: unknown, key: "user" | "data"): Account {
   if (isRecord(body) && body.success === true) {
     const account = body[key];
     if (isRecord(account) && typeof account.username === "string" && account.username) {
-      return typeof account.displayName === "string" && account.displayName.trim()
-        ? account.displayName : account.username;
+      return {
+        username: account.username,
+        displayName: typeof account.displayName === "string" ? account.displayName.trim() : "",
+      };
     }
   }
   throw new Error("The server returned an invalid account response.");
 }
 
-export function AuthGate({ children }: { children: ReactNode }) {
-  const dark=useSyncExternalStore(subscribeTheme, readTheme, ()=>false);
-  const [signup,setSignup]=useState(false);
-  const [user,setUser]=useState("");
-  const [busy,setBusy]=useState(false);
-  const [checking,setChecking]=useState(true);
-  const [error,setError]=useState("");
-  useEffect(()=>{
-    const controller=new AbortController();
-    const timer=window.setTimeout(()=>controller.abort(), 10000);
-    let mounted=true;
+function useAuthSession() {
+  const [session, setSession] = useState<Session>({ status: "checking" });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 10000);
+    let mounted = true;
     async function restore() {
       try {
-        const name=accountName(await apiJson(api+"me",{signal:controller.signal}),"user");
-        if(mounted) setUser(name);
+        const user = readAccount(await apiJson(api+"me", { signal: controller.signal, credentials: "same-origin" }), "user");
+        if (mounted) setSession({ status: "authenticated", user });
       } catch (failure) {
-        if(mounted && !(failure instanceof ApiError && [401,404].includes(failure.status))) {
-          setError("Couldn't restore your session. Try logging in again.");
-        }
+        if (mounted) setSession({ status: failure instanceof ApiError && failure.status === 401
+          ? "anonymous" : "unavailable" });
       } finally {
         window.clearTimeout(timer);
-        if(mounted) setChecking(false);
       }
     }
     void restore();
-    return ()=>{
-      mounted=false;
+    return () => {
+      mounted = false;
       window.clearTimeout(timer);
       controller.abort();
     };
-  },[]);
+  }, [attempt]);
+  return {
+    session,
+    setSession,
+    isCheckingAuth: session.status === "checking",
+    retrySession: () => {
+      setSession({ status: "checking" });
+      setAttempt((value) => value + 1);
+    },
+  };
+}
+
+function loginDestination(): Route {
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (next) {
+    const pathname = next.split(/[?#]/, 1)[0];
+    if (routes.some((route) => route.href === pathname)) return next as Route;
+  }
+  return "/";
+}
+
+export function AuthLoading({ dark = false }: { dark?: boolean }) {
+  return <main className={dark ? "dark" : ""} aria-busy="true">
+    <p role="status">Checking your session…</p>
+  </main>;
+}
+
+export function AuthGate({ children }: { children: ReactNode }) {
+  const dark=useSyncExternalStore(subscribeTheme, readTheme, ()=>false);
+  const [signup,setSignup]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const { session, setSession, isCheckingAuth, retrySession } = useAuthSession();
+  const pathname = usePathname();
+  const router = useRouter();
+  const onLogin = pathname === "/login";
+
+  useEffect(() => {
+    if (session.status === "anonymous" && !onLogin) {
+      const destination = window.location.pathname + window.location.search + window.location.hash;
+      router.replace(`/login?${new URLSearchParams({ next: destination })}`);
+    } else if (session.status === "authenticated" && onLogin) {
+      router.replace(loginDestination());
+    }
+  }, [session.status, onLogin, router]);
 
   const sessionExpired=useCallback(()=>{
-    setUser("");
+    setSession({ status: "anonymous" });
     setSignup(false);
     setError("Your session expired. Log in to continue.");
-  },[]);
+  },[setSession]);
 
   function switchMode(next:boolean){
     setSignup(next);
@@ -119,9 +167,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
         displayName:first+" "+last,
         username:"cx"+Array.from(crypto.getRandomValues(new Uint8Array(9)), n=>n.toString(16).padStart(2,"0")).join("")
       })};
-      const name=accountName(await apiJson(api+(signup?"register":"login"),jsonPost(payload)),"data");
+      const user=readAccount(await apiJson(api+(signup?"register":"login"),jsonPost(payload)),"data");
       setSignup(false);
-      setUser(name);
+      setSession({ status: "authenticated", user });
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : "Couldn’t complete authentication. Please try again.");
     } finally {setBusy(false);}
@@ -132,9 +180,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
     setError("");
     try {
       await apiJson(api+"logout",{method:"POST",signal:AbortSignal.timeout(10000)});
-      setUser("");
-    } catch {
-      setError("Couldn’t log out. Please try again.");
+      setSession({ status: "anonymous" });
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) setSession({ status: "anonymous" });
+      else setError("Couldn’t log out. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -150,10 +199,22 @@ export function AuthGate({ children }: { children: ReactNode }) {
     </button>
   );
 
-  if (user) {
-    return <AppLayout name={user} dark={dark} themeControl={themeControl} busy={busy} error={error}
+  if (session.status === "authenticated" && !onLogin) {
+    return <AppLayout name={session.user.displayName || session.user.username} dark={dark} themeControl={themeControl} busy={busy} error={error}
       onLogout={logout} onSessionExpired={sessionExpired}>{children}</AppLayout>;
   }
+
+  if (session.status === "unavailable") {
+    return (
+      <main className={dark ? "dark" : ""}>
+        <div>
+          <p role="alert">Couldn’t verify your session. Please retry.</p>
+          <button type="button" className="theme" onClick={retrySession}>Retry</button>
+        </div>
+      </main>
+    );
+  }
+  if (isCheckingAuth || !onLogin || session.status === "authenticated") return <AuthLoading dark={dark} />;
 
   return <main className={dark?"dark":""}>
     <Landscape/>
@@ -164,7 +225,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     <form onSubmit={submit} onChange={()=>setError("")}>
       <h1>{signup?"Create account":"Welcome back"}</h1>
       <p>{signup?"Sign up for your CopiumX account.":"Log in to your CopiumX account."}</p>
-      <fieldset disabled={busy || checking}>
+      <fieldset disabled={busy}>
           <div className="tabs">
             {["Log in","Sign up"].map((text,i)=><button key={text} type="button" aria-pressed={signup===Boolean(i)} onClick={()=>switchMode(Boolean(i))}>{text}</button>)}
           </div>
@@ -179,7 +240,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
           <Password key={String(signup)} signup={signup}/>
           {signup && <Password signup confirm/>}
         {error && <span role="alert">{error}</span>}
-        <button className="primary">{checking?"Checking session…":busy?"Please wait…":signup?"Create account":"Log in"}<Icon name="arrow"/></button>
+        <button className="primary">{busy?"Please wait…":signup?"Create account":"Log in"}<Icon name="arrow"/></button>
       </fieldset>
     </form>
   </main>;
