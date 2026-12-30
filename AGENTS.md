@@ -6,7 +6,15 @@ CopiumX has two independent npm packages.
 
 - `backend/src/server.ts` connects to PostgreSQL before starting Express. Register routes in `backend/src/app.ts`. Keep feature logic in `backend/src/modules/` under `auth`, `market`, `portfolio`, `trade`, or `wallet`.
 - `backend/prisma/` contains the schema, migrations, and seed script. Regenerate the client after schema changes. Avoid editing `backend/src/generated/prisma/` directly.
-- `frontend/src/app/` contains Next.js routes, layouts, and global styles. Put reusable UI in `frontend/src/components/` and static assets in `frontend/public/`.
+- `frontend/src/app/` defines the typed Next.js App Router routes. `/`, `/charts`, `/markets`, `/wallet`, and `/activity` are dashboard pages. `/login` handles sign-in, and unmatched paths redirect to `/`.
+- Put reusable page components in `frontend/src/components/pages/`, shared UI in `frontend/src/components/`, and static assets in `frontend/public/`.
+
+## Frontend Conventions
+
+- Keep shared dashboard state in `frontend/src/layouts/AppLayout.tsx` and route definitions in `frontend/src/layouts/routes.ts`. Use Next.js links in the sidebar and keep it mounted across route changes.
+- `frontend/src/layouts/AuthGate.tsx` restores the session through `/api/v1/auth/me` using the backend's HttpOnly cookie. Keep the loading state visible while the check runs. Let users retry temporary failures on the current route. Redirect to `/login` when the session is rejected or the user logs out.
+- Keep global styles in `frontend/src/app/globals.css` and shared dashboard styles in `frontend/src/components/Dashboard/dashboard.css`.
+- Both Buy input modes submit a decimal quantity string to the trade API. The fiat estimate uses the current quote and rounds the quantity down to the API's 12-decimal limit. The server determines the final execution price.
 
 ## Setup and Development
 
