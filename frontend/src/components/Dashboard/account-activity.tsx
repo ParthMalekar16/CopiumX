@@ -32,7 +32,7 @@ export function WalletPanel({ wallet }: { wallet: Resource<WalletData> }) {
   return (
     <section className="dashboard-panel dashboard-wallet" id="wallet" aria-labelledby="wallet-heading" aria-busy={wallet.loading}>
       <div className="dashboard-section-title">
-        <div><h2 id="wallet-heading">Wallet</h2><p>Cash available for trading.</p></div>
+        <div><h2 id="wallet-heading">Wallet</h2><p>Cash waiting to be vaporized.</p></div>
         <Wallet size={23} aria-hidden="true" />
       </div>
       <div className="dashboard-wallet-body">

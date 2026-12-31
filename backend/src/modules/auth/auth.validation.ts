@@ -61,3 +61,10 @@ export const sendOtpSchema = z.object({ email: emailSchema });
 export const verifyOtpSchema = sendOtpSchema.extend({
     otp: z.string().regex(/^\d{6}$/, "Enter the six-digit code."),
 });
+
+export const setPasswordSchema = verifyOtpSchema.extend({
+    password: registerSchema.shape.password.refine(
+        (password) => Buffer.byteLength(password, "utf8") <= 72,
+        "Password cannot exceed 72 bytes",
+    ),
+});

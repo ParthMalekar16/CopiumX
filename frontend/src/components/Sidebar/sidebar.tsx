@@ -11,7 +11,27 @@ export function Sidebar({ name }: { name: string }) {
 
   return (
     <aside className="dashboard-sidebar">
-      <Link className="brand" href={home}>CopiumX</Link>
+      <Link className="brand" href={home} style={{ position: "relative" }}>
+        CopiumX
+        <span
+          style={{
+            position: "absolute",
+            left: 0,
+            top: "100%",
+            marginTop: "2px",
+            fontSize: "0.7rem",
+            fontWeight: 400,
+            lineHeight: 1.2,
+            letterSpacing: "normal",
+            textTransform: "none",
+            whiteSpace: "nowrap",
+            opacity: 0.65,
+            pointerEvents: "none",
+          }}
+        >
+          Fake money. Real delusion.
+        </span>
+      </Link>
       <nav aria-label="Dashboard navigation">
         {routes.map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>

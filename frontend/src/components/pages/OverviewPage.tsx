@@ -64,7 +64,7 @@ export default function OverviewPage() {
 
         <section className="dashboard-panel" id="holdings" aria-labelledby="holdings-heading" aria-busy={portfolio.loading}>
           <div className="dashboard-section-title">
-            <div><h2 id="holdings-heading">Your holdings</h2><p>Current positions and their unrealized returns.</p></div>
+            <div><h2 id="holdings-heading">Your holdings</h2><p>Current bad decisions and their purely imaginary profits.</p></div>
             <Coins size={23} aria-hidden="true" />
           </div>
           {balance?.holdings.length ? (

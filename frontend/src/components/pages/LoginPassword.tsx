@@ -5,6 +5,7 @@ import Landscape from "../../app/landscape";
 import { AuthLoading, AuthUnavailable, readAccount, useLoginSession } from "../../layouts/AuthGate";
 import { AuthIcon } from "../../layouts/AuthIcon";
 import { ApiError, apiJson, jsonPost } from "../../lib/api";
+import PasswordSetup from "./PasswordSetup";
 
 function Password({ signup, confirm = false }: { signup: boolean; confirm?: boolean }) {
   const [shown, setShown] = useState(false);
@@ -34,6 +35,8 @@ export default function LoginPassword() {
   const [signup, setSignup] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [settingPassword, setSettingPassword] = useState(false);
+  const [setupEmail, setSetupEmail] = useState("");
 
   function switchMode(next: boolean) {
     setSignup(next);
@@ -81,7 +84,13 @@ export default function LoginPassword() {
         <div className="brand">CopiumX</div>
         {themeControl}
       </header>
-      <form onSubmit={submit} onChange={() => setError("")} aria-busy={busy}>
+      {settingPassword ? <PasswordSetup
+        onBack={() => setSettingPassword(false)}
+        onComplete={(email) => {
+          setSetupEmail(email);
+          setSettingPassword(false);
+        }}
+      /> : <form onSubmit={submit} onChange={() => setError("")} aria-busy={busy}>
         <h1>{signup ? "Create account" : "Welcome back"}</h1>
         <p>{signup ? "Sign up for your CopiumX account." : "Log in to your CopiumX account."}</p>
         <fieldset disabled={busy}>
@@ -97,18 +106,23 @@ export default function LoginPassword() {
             <label htmlFor="email">Email address</label>
             <div className="field">
               <AuthIcon name="mail" />
-              <input id="email" name="email" autoComplete="email" type="email" placeholder="you@example.com" maxLength={254} required />
+              <input id="email" name="email" autoComplete="email" type="email" placeholder="you@example.com" maxLength={254}
+                defaultValue={setupEmail} required />
             </div>
           </div>
           <Password key={String(signup)} signup={signup} />
           {signup && <Password signup confirm />}
           {(error || sessionMessage) && <span role="alert">{error || sessionMessage}</span>}
+          {setupEmail && <p role="status">Password saved. You can now log in.</p>}
           <button className="primary">
             {busy ? "Please wait…" : signup ? "Create account" : "Log in"}
             <AuthIcon name="arrow" />
           </button>
+          {!signup && <button type="button" onClick={() => { setError(""); setSetupEmail(""); setSettingPassword(true); }}>
+            Set up a password
+          </button>}
         </fieldset>
-      </form>
+      </form>}
     </main>
   );
 }

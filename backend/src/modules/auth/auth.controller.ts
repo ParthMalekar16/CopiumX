@@ -6,8 +6,8 @@ import { loginUser } from "./auth.service";
 import { prisma } from "../../config/database";     
 
 import { generateAccessToken } from "../../utils/token";
-import { issueOtp, OtpError, redeemOtp, resendAfterSeconds } from "./auth.otp";
-import { sendOtpSchema, verifyOtpSchema } from "./auth.validation";
+import { issueOtp, OtpError, redeemOtp, resendAfterSeconds, setPasswordWithCode } from "./auth.otp";
+import { sendOtpSchema, setPasswordSchema, verifyOtpSchema } from "./auth.validation";
 
 const sendWindowMs = 10 * 60_000;
 const sendCounts = new Map<string, number>();
@@ -22,7 +22,7 @@ function otpFailure(res: Response, error: unknown) {
     return res.status(500).json({ success: false, message: "Couldn’t complete authentication. Please try again." });
 }
 
-export async function sendOtpController(req: Request, res: Response) {
+async function sendEmailChallenge(req: Request, res: Response, purpose: "login" | "password-setup") {
     const input = sendOtpSchema.safeParse(req.body);
     if (!input.success) return res.status(400).json({ success: false, message: input.error.issues[0].message });
     try {
@@ -37,8 +37,27 @@ export async function sendOtpController(req: Request, res: Response) {
             throw new OtpError(429, "Too many code requests. Try again later.", Math.ceil((sendWindowEnd - now) / 1000));
         }
         sendCounts.set(ip, count + 1);
-        await issueOtp(input.data.email);
+        await issueOtp(input.data.email, purpose);
         return res.json({ success: true, resendAfterSeconds });
+    } catch (error) {
+        return otpFailure(res, error);
+    }
+}
+
+export function sendOtpController(req: Request, res: Response) {
+    return sendEmailChallenge(req, res, "login");
+}
+
+export function sendPasswordSetupController(req: Request, res: Response) {
+    return sendEmailChallenge(req, res, "password-setup");
+}
+
+export async function setPasswordController(req: Request, res: Response) {
+    const input = setPasswordSchema.safeParse(req.body);
+    if (!input.success) return res.status(400).json({ success: false, message: input.error.issues[0].message });
+    try {
+        await setPasswordWithCode(input.data.email, input.data.otp, input.data.password);
+        return res.json({ success: true });
     } catch (error) {
         return otpFailure(res, error);
     }

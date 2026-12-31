@@ -24,8 +24,12 @@ to leave email code sign-in disabled. Both flags default to false when unset.
 Disabled OTP routes return 404, and the email provider variables are optional.
 
 To re-enable OTP, set both flags to `true`, restart the API, and restart Next.js
-in development or rebuild the frontend in production. Accounts without a
-password can sign in again when OTP is re-enabled.
+in development or rebuild the frontend in production.
+
+With OTP sign-in disabled, previously verified accounts without a password can
+use **Set up a password** on the login page. This uses a separate email code to
+enroll a password and does not create a session. Email delivery must be available
+for password setup. Existing email and password login needs no email provider.
 
 Apply the committed Prisma migrations in `backend/` before starting the API. Set
 `RESEND_API_KEY` and `OTP_FROM_EMAIL` (a sender on a Resend-verified domain) in

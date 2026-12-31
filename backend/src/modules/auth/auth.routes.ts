@@ -6,6 +6,8 @@ import {
     logoutController,
     sendOtpController,
     verifyOtpController,
+    sendPasswordSetupController,
+    setPasswordController,
 } from "./auth.controller";
 
 import { authenticate } from "../../middleware/auth.middleware";
@@ -28,6 +30,8 @@ router.use(otpRoutes);
 // POST /register
 router.post("/register", registerController);
 router.post("/login", loginController);
+router.post("/password-setup/send-code", sendPasswordSetupController);
+router.post("/password-setup/complete", setPasswordController);
 router.get("/me", authenticate, getMeController);
 router.post("/logout", logoutController);
 

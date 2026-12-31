@@ -91,7 +91,7 @@ export function TradePanel({ assets, holdings, cash, currency, selection, onSele
   return (
     <section className="dashboard-panel dashboard-trade" id="trade" aria-labelledby="trade-heading">
       <div className="dashboard-section-title">
-        <div><h2 id="trade-heading">Place a trade</h2><p>Trade with virtual funds.</p></div>
+        <div><h2 id="trade-heading">Make another bad financial decision</h2><p>Trade with virtual funds.</p></div>
         <ArrowDownUp size={23} aria-hidden="true" />
       </div>
       <form className="dashboard-trade-form" onSubmit={submit} noValidate>
@@ -144,7 +144,7 @@ export function TradePanel({ assets, holdings, cash, currency, selection, onSele
         {error && <p className="dashboard-notice" role="alert">{error}</p>}
         {notice && <p className="dashboard-trade-success" role="status">{notice}</p>}
         <button type="submit" className="dashboard-button dashboard-order" disabled={busy || !symbol}>
-          {busy ? "Submitting…" : retry ? "Retry order" : side === "BUY" ? "Place buy order" : "Place sell order"}
+          {busy ? "Submitting…" : retry ? "Retry order" : side === "BUY" ? "Lock in future losses" : "Place sell order"}
         </button>
       </form>
     </section>

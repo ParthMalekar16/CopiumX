@@ -56,7 +56,7 @@ export function MarketTable({ data, loading, error, checkedAt, onTrade, onChart 
   return (
     <section className="dashboard-panel" id="markets" aria-labelledby="markets-heading" aria-busy={loading}>
       <div className="dashboard-section-title">
-        <div><h2 id="markets-heading">Crypto markets</h2><p>USD prices for every asset supported by CopiumX.</p></div>
+        <div><h2 id="markets-heading">Crypto markets</h2><p>USD prices for every asset supported by so far.</p></div>
         {checkedAt && data && <span className="dashboard-market-time">{error ? "Last checked" : "Updated"} {clock.format(checkedAt)}</span>}
       </div>
       {error && <p className="dashboard-notice" role="alert">{error}{data ? " Showing last available prices." : ""}</p>}
