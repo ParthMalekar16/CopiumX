@@ -4,6 +4,21 @@ import { RegisterInput } from "./auth.validation";
 import { LoginInput } from "./auth.validation";
 import { generateAccessToken } from "../../utils/token";
 
+export const initialWallet = {
+    create: {
+        currency: "USD",
+        balance: 10000,
+        entries: {
+            create: {
+                type: "INITIAL_FUNDING" as const,
+                amount: 10000,
+                balanceAfter: 10000,
+                description: "Initial virtual wallet funding",
+            },
+        },
+    },
+};
+
 export async function registerUser(data: RegisterInput) {
     // Check whether username or email already exists
     const existingUser = await prisma.user.findFirst({
@@ -35,20 +50,7 @@ export async function registerUser(data: RegisterInput) {
                 email: data.email,
                 passwordHash,
 
-                wallet: {
-                    create: {
-                        currency: "USD",
-                        balance: 10000,
-                    entries: {
-                        create: {
-                            type: "INITIAL_FUNDING",
-                            amount: 10000,
-                            balanceAfter: 10000,
-                            description: "Initial virtual wallet funding",
-                        },
-                    },
-                },
-            },
+                wallet: initialWallet,
             },
             select: {
                 id: true,
@@ -81,7 +83,7 @@ export async function loginUser(data: LoginInput) {
     });
 
     // 2. Check if user exists
-    if (!user) {
+    if (!user?.passwordHash) {
         throw new Error("Invalid email or password");
     }
 

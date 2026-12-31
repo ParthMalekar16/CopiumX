@@ -2,13 +2,16 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { prisma } from "./config/database";
-import authRoutes from "./modules/auth/auth.routes";
+import authRoutes, { otpRoutes } from "./modules/auth/auth.routes";
 import cookieParser from "cookie-parser";
 import walletRoutes from "./modules/wallet/wallet.routes";
 import marketRoutes from "./modules/market/market.routes";
 import tradeRoutes from "./modules/trade/trade.routes";
 import portfolioRoutes from "./modules/portfolio/portfolio.routes";
 const app = express();
+
+const trustedProxies = process.env.TRUSTED_PROXY_CIDRS?.split(",").map((entry) => entry.trim()).filter(Boolean);
+if (trustedProxies?.length) app.set("trust proxy", trustedProxies);
 
 app.use(helmet());
 
@@ -20,6 +23,7 @@ app.use(cors({
 app.use(express.json());
 app.use(cookieParser());
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/auth", otpRoutes);
 app.use("/api/v1/wallet", walletRoutes);
 app.use("/api/v1/market", marketRoutes);
 app.use("/api/v1/trades", tradeRoutes);

@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "better-auth": "^1.7.32",
+    "resend": "^6.51.3"
+  }
+}

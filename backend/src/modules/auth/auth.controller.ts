@@ -6,6 +6,56 @@ import { loginUser } from "./auth.service";
 import { prisma } from "../../config/database";     
 
 import { generateAccessToken } from "../../utils/token";
+import { issueOtp, OtpError, redeemOtp, resendAfterSeconds } from "./auth.otp";
+import { sendOtpSchema, verifyOtpSchema } from "./auth.validation";
+
+const sendWindowMs = 10 * 60_000;
+const sendCounts = new Map<string, number>();
+let sendWindowEnd = 0;
+
+function otpFailure(res: Response, error: unknown) {
+    if (error instanceof OtpError) {
+        if (error.retryAfter !== undefined) res.set("Retry-After", String(error.retryAfter));
+        return res.status(error.status).json({ success: false, message: error.message });
+    }
+    console.error("OTP request failed:", error instanceof Error ? error.name : "Unknown error");
+    return res.status(500).json({ success: false, message: "Couldn’t complete authentication. Please try again." });
+}
+
+export async function sendOtpController(req: Request, res: Response) {
+    const input = sendOtpSchema.safeParse(req.body);
+    if (!input.success) return res.status(400).json({ success: false, message: input.error.issues[0].message });
+    try {
+        const now = Date.now();
+        if (now >= sendWindowEnd) {
+            sendCounts.clear();
+            sendWindowEnd = now + sendWindowMs;
+        }
+        const ip = req.ip ?? req.socket.remoteAddress ?? "unknown";
+        const count = sendCounts.get(ip) ?? 0;
+        if (count >= 10 || (!count && sendCounts.size >= 10_000)) {
+            throw new OtpError(429, "Too many code requests. Try again later.", Math.ceil((sendWindowEnd - now) / 1000));
+        }
+        sendCounts.set(ip, count + 1);
+        await issueOtp(input.data.email);
+        return res.json({ success: true, resendAfterSeconds });
+    } catch (error) {
+        return otpFailure(res, error);
+    }
+}
+
+export async function verifyOtpController(req: Request, res: Response) {
+    const input = verifyOtpSchema.safeParse(req.body);
+    if (!input.success) return res.status(400).json({ success: false, message: input.error.issues[0].message });
+    try {
+        if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is not defined");
+        const user = await redeemOtp(input.data.email, input.data.otp);
+        setSessionCookie(res, generateAccessToken(user.id));
+        return res.json({ success: true, data: user });
+    } catch (error) {
+        return otpFailure(res, error);
+    }
+}
 
 function setSessionCookie(res: Response, accessToken: string) {
     res.cookie("accessToken", accessToken, {

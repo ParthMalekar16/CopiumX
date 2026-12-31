@@ -3,6 +3,7 @@ export const emailSchema = z
     .string()
     .trim()
     .toLowerCase()
+    .max(254, "Email address is too long")
     .email("Please enter a valid email address")
     .refine(
         (email) => {
@@ -54,3 +55,9 @@ export const loginSchema = z.object({
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const sendOtpSchema = z.object({ email: emailSchema });
+
+export const verifyOtpSchema = sendOtpSchema.extend({
+    otp: z.string().regex(/^\d{6}$/, "Enter the six-digit code."),
+});

@@ -2,7 +2,7 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
 export class ApiError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(readonly status: number, message: string, readonly retryAfterSeconds?: number) {
     super(message);
   }
 }
@@ -21,8 +21,9 @@ export async function apiJson(path: string, options?: RequestInit): Promise<unkn
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const message = isRecord(body) ? firstIssue(body.errors) ?? body.message : undefined;
+    const retryAfter = response.headers.get("Retry-After");
     throw new ApiError(response.status, typeof message === "string" && message
-      ? message : "The request failed. Try again.");
+      ? message : "The request failed. Try again.", retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) : undefined);
   }
   return body;
 }
