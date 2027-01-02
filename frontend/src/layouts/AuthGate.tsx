@@ -84,9 +84,13 @@ function loginDestination(): Route {
   return "/";
 }
 
-export function AuthLoading({ dark = false }: { dark?: boolean }) {
+export function AuthLoading({ dark = false, title }: { dark?: boolean; title?: string }) {
   return <main className={dark ? "dark" : ""} aria-busy="true">
-    <p role="status">Checking your session…</p>
+    {title && <header><div className="brand">CopiumX</div></header>}
+    <div>
+      {title && <h1>{title}</h1>}
+      <p role="status">Checking your session…</p>
+    </div>
   </main>;
 }
 
@@ -116,6 +120,16 @@ export function useLoginSession() {
   const session = useContext(LoginSessionContext);
   if (!session) throw new Error("The login page requires AuthGate.");
   return session;
+}
+
+export function RequireSession({ children }: { children: ReactNode }) {
+  const { status, dark, retrySession } = useLoginSession();
+  const pathname = usePathname();
+  const route = routes.find(({ href }) => href === pathname);
+
+  if (status === "authenticated") return children;
+  if (status === "unavailable") return <AuthUnavailable dark={dark} retrySession={retrySession} />;
+  return <AuthLoading dark={dark} title={route?.label} />;
 }
 
 export function AuthGate({ children }: { children: ReactNode }) {
@@ -165,31 +179,24 @@ export function AuthGate({ children }: { children: ReactNode }) {
     </button>
   );
 
-  if (onLogin) {
-    return (
-      <LoginSessionContext.Provider value={{
-        status: session.status,
-        dark,
-        themeControl,
-        sessionMessage: error,
-        completeLogin: (user) => {
-          setError("");
-          setSession({ status: "authenticated", user });
-        },
-        retrySession,
-      }}>
-        {children}
-      </LoginSessionContext.Provider>
-    );
-  }
-
-  if (session.status === "authenticated") {
-    return <AppLayout name={session.user.displayName || session.user.username} dark={dark} themeControl={themeControl} busy={busy} error={error}
-      onLogout={logout} onSessionExpired={sessionExpired}>{children}</AppLayout>;
-  }
-
-  if (session.status === "unavailable") {
-    return <AuthUnavailable dark={dark} retrySession={retrySession} />;
-  }
-  return <AuthLoading dark={dark} />;
+  return (
+    <LoginSessionContext.Provider value={{
+      status: session.status,
+      dark,
+      themeControl,
+      sessionMessage: error,
+      completeLogin: (user) => {
+        setError("");
+        setSession({ status: "authenticated", user });
+      },
+      retrySession,
+    }}>
+      {!onLogin && session.status === "authenticated" ? (
+        <AppLayout name={session.user.displayName || session.user.username} dark={dark} themeControl={themeControl}
+          busy={busy} error={error} onLogout={logout} onSessionExpired={sessionExpired}>
+          {children}
+        </AppLayout>
+      ) : children}
+    </LoginSessionContext.Provider>
+  );
 }

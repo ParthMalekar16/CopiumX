@@ -195,6 +195,8 @@ main.dashboard.dark {
 .dashboard-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .dashboard-table :is(th, td) { padding: 11px 15px; text-align: end; white-space: nowrap; }
 .dashboard-table th:first-child { padding-inline-start: 22px; text-align: start; }
+.dashboard-leaderboard-table :is(td:first-child, .leaderboard-trader) { text-align: start; }
+.dashboard-leaderboard-table td:first-child { padding-inline-start: 22px; }
 .dashboard-table :is(th, td):last-child { padding-inline-end: 22px; }
 .dashboard-table thead { background: var(--soft); color: var(--muted); }
 .dashboard-table thead th { font-size: .75rem; padding-block: 10px; }
@@ -409,6 +411,7 @@ main.dashboard.dark {
   .dashboard-market-inputs select { width: 42%; }
   .dashboard-table :is(th, td) { padding-inline: 7px; }
   .dashboard-table th:first-child { padding-inline-start: 13px; }
+  .dashboard-leaderboard-table td:first-child { padding-inline-start: 13px; }
   .dashboard-table :is(th, td):last-child { padding-inline-end: 13px; }
   .dashboard-asset { gap: 5px; }
   .dashboard-coin { width: 26px; height: 26px; }

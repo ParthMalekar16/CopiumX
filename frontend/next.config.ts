@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
       "/api/v1/market/assets",
       "/api/v1/market/candles",
       "/api/v1/portfolio",
+      "/api/v1/leaderboard",
       "/api/v1/wallet/:path*",
       "/api/v1/trades",
     ].map((source) => ({

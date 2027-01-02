@@ -1,32 +1,45 @@
 
 import "dotenv/config";
 import { prisma } from "../../config/database";
-import { getCachedPrices, setCachedPrices } from "./market.cache";
-import type { MarketPrice } from "./market.types";
+import { getCachedPriceSnapshot, setCachedPriceSnapshot } from "./market.cache";
+import type { MarketPrice, MarketPriceSnapshot } from "./market.types";
 import Decimal from "decimal.js";
+import { LosslessNumber, parse } from "lossless-json";
 
 const COINGECKO_API_URL =
     "https://api.coingecko.com/api/v3/simple/price";
 
-let pendingPrices: Promise<MarketPrice[]> | undefined;
+let pendingSnapshot: Promise<MarketPriceSnapshot> | undefined;
 
 export async function getMarketPrices(): Promise<MarketPrice[]> {
-    const cachedPrices = getCachedPrices();
-
-    if (cachedPrices) {
-        console.log("Market cache: HIT");
-        return cachedPrices;
-    }
-
-    if (!pendingPrices) {
-        pendingPrices = loadMarketPrices().finally(() => {
-            pendingPrices = undefined;
-        });
-    }
-    return pendingPrices;
+    const { quotes } = await getMarketPriceSnapshot();
+    return quotes.map(({ symbol, name, price, priceChange24h }) => {
+        const numericPrice = Number(price);
+        if (!Number.isFinite(numericPrice) || numericPrice <= 0) throw new Error(`Price unavailable for ${symbol}`);
+        return { symbol, name, price: numericPrice, priceChange24h };
+    });
 }
 
-async function loadMarketPrices(): Promise<MarketPrice[]> {
+export async function getMarketPriceSnapshot(): Promise<MarketPriceSnapshot> {
+    const cachedSnapshot = getCachedPriceSnapshot();
+
+    if (cachedSnapshot) {
+        console.log("Market cache: HIT");
+        return cachedSnapshot;
+    }
+
+    if (!pendingSnapshot) {
+        pendingSnapshot = loadMarketPriceSnapshot().then((snapshot) => {
+            setCachedPriceSnapshot(snapshot);
+            return snapshot;
+        }).finally(() => {
+            pendingSnapshot = undefined;
+        });
+    }
+    return pendingSnapshot;
+}
+
+async function loadMarketPriceSnapshot(): Promise<MarketPriceSnapshot> {
     const apiKey = process.env.COINGECKO_API_KEY;
 
     // Get all supported cryptocurrencies from our database.
@@ -39,8 +52,7 @@ async function loadMarketPrices(): Promise<MarketPrice[]> {
     });
 
     if (assets.length === 0) {
-        setCachedPrices([]);
-        return [];
+        return { fetchedAt: Date.now(), quotes: [] };
     }
     if (!apiKey) {
         throw new Error("COINGECKO_API_KEY is not configured");
@@ -51,6 +63,8 @@ async function loadMarketPrices(): Promise<MarketPrice[]> {
         ids: assets.map((asset) => asset.coingeckoId).join(","),
         vs_currencies: "usd",
         include_24hr_change: "true",
+        include_last_updated_at: "true",
+        precision: "full",
     });
 
     const response = await fetch(
@@ -69,27 +83,28 @@ async function loadMarketPrices(): Promise<MarketPrice[]> {
         );
     }
 
-    const marketData = await response.json();
+    const marketData = parse(await response.text()) as Record<string, {
+        usd?: unknown;
+        usd_24h_change?: unknown;
+        last_updated_at?: unknown;
+    } | undefined> | null;
+    const quotes = assets.map(({ symbol, name, coingeckoId }) => {
+        const quote = marketData?.[coingeckoId];
+        const price = quote?.usd instanceof LosslessNumber ? new Decimal(quote.usd.value) : null;
+        const change = quote?.usd_24h_change instanceof LosslessNumber ? Number(quote.usd_24h_change.value) : null;
+        const seconds = quote?.last_updated_at instanceof LosslessNumber ? Number(quote.last_updated_at.value) : null;
+        return {
+            symbol,
+            name,
+            price: price?.isFinite() && price.gt(0) ? price.toString() : null,
+            priceChange24h: change !== null && Number.isFinite(change) ? change : null,
+            updatedAt: seconds !== null && Number.isSafeInteger(seconds) && seconds > 0
+                ? seconds * 1000
+                : null,
+        };
+    });
 
-    // Match CoinGecko prices with our database assets.
-    const prices: MarketPrice[] = assets.map((asset) => {
-    const coinData = marketData[asset.coingeckoId];
-
-    if (!coinData || typeof coinData.usd !== "number") {
-        throw new Error(
-            `Price unavailable for ${asset.symbol}`
-        );
-    }
-
-    return {
-        symbol: asset.symbol,
-        name: asset.name,
-        price: coinData.usd,
-        priceChange24h: coinData.usd_24h_change ?? null,
-    };
-});
-setCachedPrices(prices);
-    return prices;
+    return { fetchedAt: Date.now(), quotes };
 }
 
 

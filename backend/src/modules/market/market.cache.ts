@@ -1,19 +1,19 @@
-import type { MarketPrice } from "./market.types";
+import type { MarketPriceSnapshot } from "./market.types";
 
 const CACHE_DURATION = 30 * 1000;
 
-let cachedPrices: MarketPrice[] | null = null;
+let cachedSnapshot: MarketPriceSnapshot | null = null;
 let cacheExpiry = 0;
 
-export function getCachedPrices(): MarketPrice[] | null {
-    if (!cachedPrices || Date.now() > cacheExpiry) {
+export function getCachedPriceSnapshot(): MarketPriceSnapshot | null {
+    if (!cachedSnapshot || Date.now() > cacheExpiry) {
         return null;
     }
 
-    return cachedPrices;
+    return cachedSnapshot;
 }
 
-export function setCachedPrices(prices: MarketPrice[]): void {
-    cachedPrices = prices;
+export function setCachedPriceSnapshot(snapshot: MarketPriceSnapshot): void {
+    cachedSnapshot = snapshot;
     cacheExpiry = Date.now() + CACHE_DURATION;
 }

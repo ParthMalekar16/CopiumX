@@ -3,16 +3,17 @@ import { prisma } from "../../config/database";
 import { RegisterInput } from "./auth.validation";
 import { LoginInput } from "./auth.validation";
 import { generateAccessToken } from "../../utils/token";
+import { INITIAL_VIRTUAL_BALANCE } from "../wallet/wallet.constants";
 
 export const initialWallet = {
     create: {
         currency: "USD",
-        balance: 10000,
+        balance: INITIAL_VIRTUAL_BALANCE,
         entries: {
             create: {
                 type: "INITIAL_FUNDING" as const,
-                amount: 10000,
-                balanceAfter: 10000,
+                amount: INITIAL_VIRTUAL_BALANCE,
+                balanceAfter: INITIAL_VIRTUAL_BALANCE,
                 description: "Initial virtual wallet funding",
             },
         },

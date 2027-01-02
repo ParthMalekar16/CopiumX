@@ -1,4 +1,4 @@
-import { ChartCandlestick, ChartNoAxesCombined, History, LayoutGrid, Wallet } from "lucide-react";
+import { ChartCandlestick, ChartNoAxesCombined, History, LayoutGrid, Trophy, Wallet } from "lucide-react";
 
 export const routes = [
   { href: "/", label: "Overview", description: "A fast look at all the questionable financial decisions you're currently holding.", icon: LayoutGrid },
@@ -6,6 +6,7 @@ export const routes = [
   { href: "/markets", label: "Markets", description: "Explore market prices and daily changes.", icon: ChartNoAxesCombined },
   { href: "/wallet", label: "Wallet", description: "Practice losing money before doing it for real.", icon: Wallet },
   { href: "/activity", label: "Activity", description: "Review your trades and wallet transactions.", icon: History },
+  { href: "/leaderboard", label: "Leaderboard", description: "Compare portfolio returns across CopiumX.", icon: Trophy },
 ] as const;
 
 export type DashboardPath = (typeof routes)[number]["href"];
