@@ -7,7 +7,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test:auth": "tsx --test test/auth.integration.test.ts"
+    "test:auth": "tsx --test test/auth.integration.test.ts",
+    "test:loans": "tsx --test test/loans.integration.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

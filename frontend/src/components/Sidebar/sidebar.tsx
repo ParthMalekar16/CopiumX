@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { routes, type DashboardPath } from "../../layouts/routes";
+import { money, type Portfolio } from "../Dashboard/dashboard-data";
 
-export function Sidebar({ name }: { name: string }) {
+export function Sidebar({ name, balance }: { name: string; balance?: Portfolio }) {
   const pathname = usePathname();
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
   const home: DashboardPath = "/";
@@ -39,6 +40,17 @@ export function Sidebar({ name }: { name: string }) {
           </Link>
         ))}
       </nav>
+      {balance && (
+        <section className="dashboard-sidebar-worth" aria-label="Net worth summary">
+          <span>Net worth</span>
+          <strong>{money(balance.netWorth, balance.currency)}</strong>
+          <dl>
+            <div><dt>Cash on hand</dt><dd>{money(balance.cashBalance, balance.currency)}</dd></div>
+            <div><dt>Portfolio</dt><dd>{money(balance.holdingsValue, balance.currency)}</dd></div>
+            <div><dt><Link href="/bank">Loan liability</Link></dt><dd>{money(balance.loanDebt, balance.currency)}</dd></div>
+          </dl>
+        </section>
+      )}
       <div className="dashboard-profile">
         <span aria-hidden="true">{initials}</span><strong title={name}>{name}</strong>
       </div>

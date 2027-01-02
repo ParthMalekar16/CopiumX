@@ -29,7 +29,7 @@ export default function OverviewPage() {
                 <RefreshCw size={15} aria-hidden="true" /> {refreshing ? "Refreshing…" : "Refresh"}
               </button>
             </div>
-            <strong className="dashboard-total">{portfolioValue(balance?.totalPortfolioValue)}</strong>
+            <strong className="dashboard-total">{portfolioValue(balance?.netWorth)}</strong>
             <p className="dashboard-balance-status" role="status">
               {portfolio.loading && !balance ? "Loading your balance…" :
                 portfolio.error ? (balance ? "Showing last available balance" : "Balance unavailable") :
@@ -38,6 +38,7 @@ export default function OverviewPage() {
             <dl className="dashboard-balances">
               <div><dt>Cash balance</dt><dd>{portfolioValue(balance?.cashBalance)}</dd></div>
               <div><dt>Crypto value</dt><dd>{portfolioValue(balance?.holdingsValue)}</dd></div>
+              <div><dt><Link href="/bank">Loan liability</Link></dt><dd>{portfolioValue(balance?.loanDebt)}</dd></div>
               <div><dt>Current Gain / Loss</dt><dd className={pnl > 0 ? "gain" : pnl < 0 ? "loss" : ""}>
                 {balance && pnl !== 0 && <PnlIcon size={17} aria-hidden="true" />}
                 {pnl > 0 ? "+" : ""}{portfolioValue(balance?.totalUnrealizedPnl)}

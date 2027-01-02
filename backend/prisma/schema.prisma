@@ -21,6 +21,7 @@ model User {
   wallet                     Wallet?
   holdings                   Holding[]
   trades                     Trade[]
+  loans                      Loan[]
 
   createdAt                  DateTime @default(now())
   updatedAt                  DateTime @updatedAt
@@ -107,6 +108,38 @@ model Trade {
   @@index([assetId, executedAt])
 }
 
+model Loan {
+  id                 String     @id @default(uuid())
+  userId             String
+  user               User       @relation(fields: [userId], references: [id])
+  tier               LoanTier
+  originalPrincipal  Decimal    @db.Decimal(20, 8)
+  principal          Decimal    @db.Decimal(20, 8)
+  accruedInterest    Decimal    @default(0) @db.Decimal(36, 24)
+  interestRate       Decimal    @db.Decimal(5, 4)
+  status             LoanStatus @default(ACTIVE)
+  createdAt          DateTime   @default(now())
+  dueAt              DateTime
+  repaidAt           DateTime?
+  liquidatedAt       DateTime?
+  lastInterestCalcAt DateTime
+
+  @@index([userId, status, dueAt])
+  @@index([status, dueAt])
+}
+
+enum LoanTier {
+  SHORT
+  STANDARD
+  DEGEN
+}
+
+enum LoanStatus {
+  ACTIVE
+  REPAID
+  LIQUIDATED
+}
+
 enum LedgerEntryType {
   INITIAL_FUNDING
   DEPOSIT
@@ -114,6 +147,9 @@ enum LedgerEntryType {
   TRADE_BUY
   TRADE_SELL
   ADJUSTMENT
+  LOAN_BORROW
+  LOAN_REPAYMENT
+  LOAN_LIQUIDATION
 }
 
 enum TradeSide {

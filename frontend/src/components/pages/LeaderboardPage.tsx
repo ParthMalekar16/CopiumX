@@ -20,6 +20,11 @@ const percent = new Intl.NumberFormat("en-US", {
 const isAmount = (value: unknown): value is `${number}` =>
   typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value);
 
+function performanceTone(profitLoss: string) {
+  if (profitLoss === "0") return undefined;
+  return profitLoss.startsWith("-") ? "loss" : "gain";
+}
+
 function readLeaderboard(body: unknown) {
   if (!isRecord(body) || body.success !== true || !isRecord(body.leaderboard)) return invalidResponse();
   const { initialBalance, priceSnapshotAt, unrankedCount, entries } = body.leaderboard;
@@ -56,7 +61,7 @@ export default function LeaderboardPage() {
       <div className="dashboard-section-title">
         <div>
           <h2 id="rankings-heading">Portfolio rankings</h2>
-          {data && <p>Returns include cash and holdings, measured from a {money.format(data.initialBalance)} starting balance.</p>}
+          {data && <p>Returns use cash and holdings after loan debt, measured from a {money.format(data.initialBalance)} starting balance.</p>}
         </div>
       </div>
       <div className="dashboard-market-tools">
@@ -70,6 +75,31 @@ export default function LeaderboardPage() {
         <p className="dashboard-notice" role="status">
           {data.unrankedCount === 1 ? "1 trader is" : `${data.unrankedCount} traders are`} awaiting a complete portfolio valuation.
         </p>
+      )}
+      {!!data?.rows.length && (
+        <ol className="leaderboard-featured" aria-label="Top three traders" role="list">
+          {data.rows.slice(0, 3).map((entry) => (
+            <li className="leaderboard-featured-card" data-rank={entry.rank} key={entry.username}>
+              <div className="leaderboard-featured-profile">
+                <span className="leaderboard-featured-avatar" aria-hidden="true">{entry.username.slice(0, 2).toUpperCase()}</span>
+                <div className="leaderboard-featured-name">
+                  <span className="leaderboard-featured-rank">Rank {entry.rank}</span>
+                  <strong>@{entry.username}</strong>
+                </div>
+              </div>
+              <dl className="leaderboard-featured-stats">
+                <div>
+                  <dt>Portfolio value</dt>
+                  <dd>{money.format(entry.totalPortfolioValue)}</dd>
+                </div>
+                <div>
+                  <dt>Return</dt>
+                  <dd className={performanceTone(entry.totalProfitLoss)}>{percent.format(entry.returnPercentage)}</dd>
+                </div>
+              </dl>
+            </li>
+          ))}
+        </ol>
       )}
       {data?.rows.length ? (
         <div className="dashboard-table-wrap">
@@ -86,7 +116,7 @@ export default function LeaderboardPage() {
             </thead>
             <tbody>
               {data.rows.map((entry) => {
-                const tone = entry.totalProfitLoss === "0" ? undefined : entry.totalProfitLoss.startsWith("-") ? "loss" : "gain";
+                const tone = performanceTone(entry.totalProfitLoss);
                 return (
                   <tr key={entry.username}>
                     <td>{entry.rank}</td>

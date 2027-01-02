@@ -1,6 +1,7 @@
 
 import { Request, Response } from "express";
 import { prisma } from "../../config/database";
+import { settleLoansOnRead } from "./loan.liquidation";
 
 export async function getWalletController(
     req: Request,
@@ -17,8 +18,9 @@ export async function getWalletController(
             });
         }
 
+        await settleLoansOnRead(userId);
         // Find the user's wallet
-        const wallet = await prisma.wallet.findUnique({
+        const [wallet, latestLiquidation] = await prisma.$transaction([prisma.wallet.findUnique({
             where: {
                 userId: userId,
             },
@@ -29,7 +31,11 @@ export async function getWalletController(
                 createdAt: true,
                 updatedAt: true,
             },
-        });
+        }), prisma.loan.findFirst({
+            where: { userId, status: "LIQUIDATED" },
+            orderBy: [{ liquidatedAt: "desc" }, { id: "desc" }],
+            select: { id: true, liquidatedAt: true },
+        })], { isolationLevel: "RepeatableRead" });
 
         // Check whether the wallet exists
         if (!wallet) {
@@ -42,7 +48,7 @@ export async function getWalletController(
         // Return wallet information
         return res.status(200).json({
             success: true,
-            wallet,
+            wallet: { ...wallet, latestLiquidation },
         });
 
     } catch (error) {
@@ -71,6 +77,7 @@ export async function getWalletTransactionsController(
             });
         }
 
+        await settleLoansOnRead(userId);
         // Find the user's wallet
         const wallet = await prisma.wallet.findUnique({
             where: {

@@ -10,11 +10,18 @@ const isCount = (value: unknown): value is number =>
 
 export function readWallet(body: unknown) {
   if (!isRecord(body) || body.success !== true || !isRecord(body.wallet)) return invalidResponse();
-  const { currency, balance, updatedAt } = body.wallet;
+  const { currency, balance, updatedAt, latestLiquidation } = body.wallet;
   if (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency) || !isDecimal(balance) || !isDate(updatedAt)) {
     return invalidResponse();
   }
-  return { currency, balance, updatedAt };
+  let liquidation: { id: string; liquidatedAt: string } | null = null;
+  if (latestLiquidation != null) {
+    if (!isRecord(latestLiquidation) || typeof latestLiquidation.id !== "string" || !isDate(latestLiquidation.liquidatedAt)) {
+      return invalidResponse();
+    }
+    liquidation = { id: latestLiquidation.id, liquidatedAt: latestLiquidation.liquidatedAt };
+  }
+  return { currency, balance, updatedAt, liquidation };
 }
 
 export function readWalletTransactions(body: unknown) {

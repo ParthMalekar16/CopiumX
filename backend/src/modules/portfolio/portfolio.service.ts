@@ -1,34 +1,29 @@
 
-import Decimal from "decimal.js";
-
 import { prisma } from "../../config/database";
-import { getMarketPrices } from "../market/market.service";
+import { getMarketPriceSnapshot } from "../market/market.service";
+import { settleLoansOnRead } from "../wallet/loan.liquidation";
+import { activeLoanDebt, LoanDecimal as Decimal } from "../wallet/loan.math";
 
 export async function getPortfolio(userId: string) {
+    await settleLoansOnRead(userId);
     // 1. Fetch the user's wallet
-    const wallet = await prisma.wallet.findUnique({
-        where: { userId },
-    });
+    const [wallet, holdings, loans] = await prisma.$transaction([
+        prisma.wallet.findUnique({ where: { userId } }),
+        // 2. Fetch all cryptocurrency holdings
+        prisma.holding.findMany({
+            where: { userId, quantity: { gt: 0 } },
+            include: { asset: { select: { symbol: true, name: true } } },
+        }),
+        prisma.loan.findMany({ where: { userId, status: "ACTIVE" }, orderBy: { dueAt: "asc" } }),
+    ], { isolationLevel: "RepeatableRead" });
+    const now = new Date();
 
     if (!wallet) {
         throw new Error("Wallet not found");
     }
 
-    // 2. Fetch all cryptocurrency holdings
-    const holdings = await prisma.holding.findMany({
-        where: { userId, quantity: { gt: 0 } },
-        include: {
-            asset: {
-                select: {
-                    symbol: true,
-                    name: true,
-                },
-            },
-        },
-    });
-
     // 3. Fetch current market prices
-    const marketPrices = holdings.length > 0 ? await getMarketPrices() : [];
+    const marketPrices = holdings.length > 0 ? (await getMarketPriceSnapshot()).quotes : [];
 
     // Create a lookup table using cryptocurrency symbols
     const priceMap = new Map(
@@ -48,13 +43,13 @@ export async function getPortfolio(userId: string) {
 
         const marketData = priceMap.get(holding.asset.symbol);
 
-        if (!marketData) {
+        if (marketData?.price == null) {
             throw new Error(
                 `Market price unavailable for ${holding.asset.symbol}`
             );
         }
 
-        const currentPrice = new Decimal(String(marketData.price));
+        const currentPrice = new Decimal(marketData.price);
 
         const marketValue = quantity
             .mul(currentPrice)
@@ -93,6 +88,7 @@ export async function getPortfolio(userId: string) {
     const cashBalance = new Decimal(wallet.balance.toString());
 
     const totalPortfolioValue = cashBalance.plus(holdingsValue);
+    const loanDebt = activeLoanDebt(loans, now);
 
     const totalUnrealizedPnl = holdingsValue.minus(totalCostBasis);
 
@@ -101,6 +97,9 @@ export async function getPortfolio(userId: string) {
         cashBalance: cashBalance.toString(),
         holdingsValue: holdingsValue.toString(),
         totalPortfolioValue: totalPortfolioValue.toString(),
+        netWorth: totalPortfolioValue.minus(loanDebt).toFixed(),
+        loanDebt: loanDebt.toFixed(),
+        nextLoanDueAt: loans[0]?.dueAt.toISOString() ?? null,
         totalCostBasis: totalCostBasis.toString(),
         totalUnrealizedPnl: totalUnrealizedPnl.toString(),
         holdings: portfolioHoldings,

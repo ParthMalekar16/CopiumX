@@ -5,6 +5,8 @@ import { prisma } from "../../config/database";
 import { getFreshMarketPrice } from "../market/market.service";
 
 import type { TradeInput } from "./trade.validation";
+import { assertLoanAccountCurrent } from "../wallet/loan.account";
+import { settleOverdueLoans } from "../wallet/loan.liquidation";
 
 export async function executeTrade(
     userId: string,
@@ -18,6 +20,7 @@ export async function executeTrade(
     });
     if (existingTrade) throw new Error(alreadyProcessed);
 
+    await settleOverdueLoans(userId);
     // 1. Fetch the latest cryptocurrency price
     const price = await getFreshMarketPrice(input.symbol);
 
@@ -41,6 +44,7 @@ export async function executeTrade(
             SELECT "id" FROM "Wallet" WHERE "userId" = ${userId} FOR UPDATE
         `;
         if (!wallets.length) throw new Error("Wallet not found");
+        await assertLoanAccountCurrent(tx, userId, new Date());
 
         const duplicate = await tx.trade.findUnique({
             where: { userId_idempotencyKey: tradeRequest },

@@ -9,6 +9,7 @@ import marketRoutes from "./modules/market/market.routes";
 import tradeRoutes from "./modules/trade/trade.routes";
 import portfolioRoutes from "./modules/portfolio/portfolio.routes";
 import leaderboardRoutes from "./modules/portfolio/leaderboard.routes";
+import loanRoutes from "./modules/wallet/loan.routes";
 const app = express();
 
 const trustedProxies = process.env.TRUSTED_PROXY_CIDRS?.split(",").map((entry) => entry.trim()).filter(Boolean);
@@ -30,6 +31,7 @@ app.use("/api/v1/market", marketRoutes);
 app.use("/api/v1/trades", tradeRoutes);
 app.use("/api/v1/portfolio", portfolioRoutes);
 app.use("/api/v1/leaderboard", leaderboardRoutes);
+app.use("/api/loans", loanRoutes);
 // Health check endpoint
 app.get("/api/v1/health", (req, res) => {
     res.status(200).json({

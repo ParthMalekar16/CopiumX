@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import { prisma } from "../../config/database";
 import { getMarketPriceSnapshot } from "../market/market.service";
 import { INITIAL_VIRTUAL_BALANCE } from "../wallet/wallet.constants";
+import { activeLoanDebt } from "../wallet/loan.math";
 
 const MAX_PRICE_AGE_MS = 5 * 60 * 1000;
 
@@ -13,6 +14,7 @@ export async function getLeaderboard() {
             username: true,
             displayName: true,
             wallet: { select: { balance: true, currency: true } },
+            loans: { where: { status: "ACTIVE" } },
             holdings: {
                 where: { quantity: { gt: 0 } },
                 select: { quantity: true, asset: { select: { symbol: true } } },
@@ -44,7 +46,7 @@ export async function getLeaderboard() {
     const Valuation = Decimal.clone({ precision: wholeDigits + fractionalDigits + String(prices.size + 1).length });
     const initialBalance = new Valuation(INITIAL_VIRTUAL_BALANCE);
 
-    const portfolios = users.flatMap(({ id, username, displayName, wallet, holdings }) => {
+    const portfolios = users.flatMap(({ id, username, displayName, wallet, holdings, loans }) => {
         if (wallet?.currency !== "USD") return [];
 
         let holdingsValue = new Valuation(0);
@@ -54,7 +56,7 @@ export async function getLeaderboard() {
             holdingsValue = holdingsValue.plus(new Valuation(quantity.toString()).mul(price));
         }
 
-        const totalPortfolioValue = holdingsValue.plus(wallet.balance.toString());
+        const totalPortfolioValue = holdingsValue.plus(wallet.balance.toString()).minus(activeLoanDebt(loans, new Date(now)));
         const totalProfitLoss = totalPortfolioValue.minus(initialBalance);
         const returnPercentage = totalProfitLoss.div(initialBalance).mul(100);
         return [{ id, username, displayName, holdingsValue, totalPortfolioValue, totalProfitLoss, returnPercentage }];

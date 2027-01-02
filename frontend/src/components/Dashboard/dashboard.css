@@ -67,6 +67,12 @@ main.dashboard.dark {
 }
 .dashboard-sidebar nav a:hover,
 .dashboard-sidebar nav a[aria-current="page"] { background: var(--soft); color: var(--ink); }
+.dashboard-sidebar-worth { margin-block: 16px; padding: 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+.dashboard-sidebar-worth > span { display: block; margin-bottom: 4px; color: var(--muted); font-size: .75rem; }
+.dashboard-sidebar-worth > strong { display: block; margin-bottom: 9px; overflow-wrap: anywhere; }
+.dashboard-sidebar-worth dl { display: grid; gap: 5px; font-size: .74rem; }
+.dashboard-sidebar-worth dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px; }
+.dashboard-sidebar-worth :is(dt, a) { color: var(--muted); }
 #price-chart:target, #trade:target, #wallet:target, #activity:target { border-color: var(--accent); }
 .dashboard-profile {
   display: flex;
@@ -192,6 +198,54 @@ main.dashboard.dark {
 .dashboard-search button { width: 23px; height: 30px; }
 .dashboard-market-inputs select { padding: 0 7px; }
 .dashboard-table-wrap { overflow-x: auto; }
+.leaderboard-featured {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 4px 22px 20px;
+  list-style: none;
+}
+.leaderboard-featured-card {
+  --rank-metal: #b38a38;
+  --rank-ink: color-mix(in srgb, var(--rank-metal) 42%, var(--ink));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid color-mix(in srgb, var(--rank-metal) 38%, var(--line));
+  border-block-start: 3px solid color-mix(in srgb, var(--rank-metal) 78%, var(--line));
+  border-radius: 13px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rank-metal) 10%, var(--paper)), var(--paper) 72%);
+}
+.leaderboard-featured-card[data-rank="2"] { --rank-metal: #87909e; }
+.leaderboard-featured-card[data-rank="3"] { --rank-metal: #b07858; }
+.leaderboard-featured-profile { display: flex; align-items: center; gap: 11px; }
+.leaderboard-featured-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--rank-metal) 22%, var(--paper));
+  color: var(--rank-ink);
+  font-weight: 750;
+}
+.leaderboard-featured-name { min-width: 0; overflow-wrap: anywhere; }
+.leaderboard-featured-rank { display: block; margin-bottom: 3px; color: var(--rank-ink); font-size: .75rem; font-weight: 750; }
+.leaderboard-featured-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 16px;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.leaderboard-featured-stats dt { margin-bottom: 4px; color: var(--muted); font-size: .75rem; }
+.leaderboard-featured-stats dd { font-weight: 750; overflow-wrap: anywhere; }
 .dashboard-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .dashboard-table :is(th, td) { padding: 11px 15px; text-align: end; white-space: nowrap; }
 .dashboard-table th:first-child { padding-inline-start: 22px; text-align: start; }
@@ -215,6 +269,42 @@ main.dashboard.dark {
 .dashboard .dashboard-empty { padding: 24px 22px; font-size: .88rem; }
 .dashboard .dashboard-notice { border: 1px solid var(--line); border-radius: 9px; padding: 9px 13px; margin: 10px 0; font-size: .84rem; color: var(--negative); background: var(--negative-bg); }
 .dashboard-panel .dashboard-notice { margin-inline: 22px; }
+.bank-liquidation-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; }
+.bank-liquidation-notice :is(p, a) { color: inherit; }
+.bank-success { padding: 12px; border-radius: 10px; color: var(--positive); background: var(--positive-bg); }
+.bank-page :is(.bank-form, .bank-repay) { width: auto; border-radius: 0; box-shadow: none; background: none; }
+.bank-page .bank-form { display: grid; justify-items: start; gap: 19px; padding: 4px 22px 22px; }
+.bank-limit { width: 100%; display: grid; gap: 7px; }
+.bank-limit > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+.bank-limit strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.bank-limit progress { width: 100%; height: 10px; accent-color: var(--accent); }
+.bank-limit p { font-size: .85rem; }
+.bank-tiers { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; }
+.bank-tiers legend { margin-bottom: 8px; font-weight: 700; }
+.bank-tiers label { display: flex; align-items: start; gap: 8px; padding: 13px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.bank-tiers label:has(:checked) { border-color: var(--accent); background: var(--soft); }
+.bank-tiers input { flex: 0 0 16px; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--accent); }
+.bank-tiers small { display: block; margin-top: 4px; color: var(--muted); }
+.bank-amount { display: grid; width: min(100%, 305px); gap: 7px; }
+.bank-amount input { height: 42px; padding-inline: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
+.bank-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.bank-actions button[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); }
+.bank-page .bank-primary { background: var(--ink); color: var(--paper); }
+.bank-page .bank-primary:hover:enabled { background: var(--ink); color: var(--paper); opacity: .85; }
+.bank-values { display: flex; flex-wrap: wrap; gap: 10px 24px; font-variant-numeric: tabular-nums; }
+.bank-values dt { margin-bottom: 4px; color: var(--muted); font-size: .8rem; }
+.bank-values dd { font-weight: 700; overflow-wrap: anywhere; }
+.bank-preview { width: 100%; padding: 12px; border-radius: 10px; background: var(--soft); }
+.bank-active-list { display: grid; gap: 10px; padding-inline: 22px; }
+.bank-active-list:not(:empty) { padding-bottom: 22px; }
+.bank-loan { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.bank-loan-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
+.bank-loan-title h3 { margin: 0; font-size: 1rem; }
+.bank-badge { display: inline-flex; padding: 4px 8px; border-radius: 7px; background: var(--soft); color: var(--ink); font-size: .75rem; font-weight: 700; }
+.bank-badge:is([data-tone="Safe"], [data-tone="REPAID"]) { background: var(--positive-bg); color: var(--positive); }
+.bank-badge[data-tone="Warning"] { color: var(--ink); background: color-mix(in srgb, var(--accent) 25%, var(--soft)); }
+.bank-badge:is([data-tone="Critical"], [data-tone="Overdue"], [data-tone="LIQUIDATED"]) { background: var(--negative-bg); color: var(--negative); }
+.bank-page .bank-repay { display: flex; flex-wrap: wrap; gap: 9px; align-items: end; padding: 12px 0 0; border-top: 1px solid var(--line); }
 
 .dashboard-account-grid {
   display: grid;
@@ -403,6 +493,7 @@ main.dashboard.dark {
   .dashboard-actions .logout { min-height: 38px; padding-inline: 8px; }
   .dashboard-actions .logout svg { display: none; }
   .dashboard-section-title { padding-inline: 14px; }
+  .leaderboard-featured { padding-inline: 14px; }
   .dashboard-market-tools, .dashboard .dashboard-results { padding-inline: 14px; }
   .dashboard-market-inputs { width: 100%; }
   .dashboard-search { flex: 1; min-width: 130px; }

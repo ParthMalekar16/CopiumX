@@ -3,6 +3,7 @@ import { Request, Response } from "express";
 
 import { executeTrade } from "./trade.service";
 import { tradeSchema } from "./trade.validation";
+import { LoanError } from "../wallet/loan.account";
 
 export async function executeTradeController(
     req: Request,
@@ -41,6 +42,7 @@ export async function executeTradeController(
         });
 
     } catch (error) {
+        if (error instanceof LoanError) return res.status(error.status).json({ success: false, message: error.message });
         console.error("Trade execution error:", error);
 
         const message =

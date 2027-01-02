@@ -18,6 +18,9 @@ export type Portfolio = {
   cashBalance: string;
   holdingsValue: string;
   totalPortfolioValue: string;
+  netWorth: string;
+  loanDebt: string;
+  nextLoanDueAt: string | null;
   totalUnrealizedPnl: string;
   holdings: {
     symbol: string;
@@ -104,9 +107,11 @@ export function readMarket(body: unknown): Market {
 
 export function readPortfolio(body: unknown): Portfolio {
   if (!isRecord(body) || body.success !== true || !isRecord(body.portfolio)) return invalidResponse();
-  const { currency, cashBalance, holdingsValue, totalPortfolioValue, totalUnrealizedPnl, holdings } = body.portfolio;
+  const { currency, cashBalance, holdingsValue, totalPortfolioValue, totalUnrealizedPnl, holdings, netWorth, loanDebt, nextLoanDueAt } = body.portfolio;
   if (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency) || !isDecimal(cashBalance) ||
       !isDecimal(holdingsValue) || !isDecimal(totalPortfolioValue) || !isDecimal(totalUnrealizedPnl) ||
+      !isDecimal(netWorth) || !isDecimal(loanDebt) ||
+      (nextLoanDueAt !== null && (typeof nextLoanDueAt !== "string" || !Number.isFinite(Date.parse(nextLoanDueAt)))) ||
       !Array.isArray(holdings)) return invalidResponse();
 
   const positions = holdings.map((item: unknown) => {
@@ -116,7 +121,7 @@ export function readPortfolio(body: unknown): Portfolio {
     }
     return { symbol: item.symbol, name: item.name, quantity: item.quantity, marketValue: item.marketValue, unrealizedPnl: item.unrealizedPnl };
   });
-  return { currency, cashBalance, holdingsValue, totalPortfolioValue, totalUnrealizedPnl, holdings: positions };
+  return { currency, cashBalance, holdingsValue, totalPortfolioValue, netWorth, loanDebt, nextLoanDueAt, totalUnrealizedPnl, holdings: positions };
 }
 
 export function money(value: number | string, currency = "USD", quote = false) {

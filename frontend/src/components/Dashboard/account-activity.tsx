@@ -17,6 +17,9 @@ const activityLabels: Record<string, string> = {
   TRADE_BUY: "Buy",
   TRADE_SELL: "Sell",
   ADJUSTMENT: "Adjustment",
+  LOAN_BORROW: "Bank loan",
+  LOAN_REPAYMENT: "Loan repayment",
+  LOAN_LIQUIDATION: "Loan liquidation",
 };
 
 function signedMoney(value: string, currency: string) {

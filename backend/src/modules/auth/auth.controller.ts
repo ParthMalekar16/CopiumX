@@ -8,6 +8,7 @@ import { prisma } from "../../config/database";
 import { generateAccessToken } from "../../utils/token";
 import { issueOtp, OtpError, redeemOtp, resendAfterSeconds, setPasswordWithCode } from "./auth.otp";
 import { sendOtpSchema, setPasswordSchema, verifyOtpSchema } from "./auth.validation";
+import { settleLoansOnRead } from "../wallet/loan.liquidation";
 
 const sendWindowMs = 10 * 60_000;
 const sendCounts = new Map<string, number>();
@@ -162,6 +163,7 @@ export async function loginController(
 
         // 2. Authenticate user
         const { accessToken, user } = await loginUser(validation.data);
+        await settleLoansOnRead(user.id);
 
         // 3. Store JWT in HTTP-only cookie
         setSessionCookie(res, accessToken);
@@ -231,6 +233,7 @@ export async function getMeController(
             });
         }
 
+        await settleLoansOnRead(userId);
         // Return the user's profile
         return res.status(200).json({
             success: true,

@@ -1,8 +1,9 @@
 "use client";
 
 import { LogOut } from "lucide-react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { Sidebar } from "../components/Sidebar/sidebar";
 import { readMarket, readPortfolio, useDashboardData } from "../components/Dashboard/dashboard-data";
 import { readTradeHistory, readWallet, readWalletTransactions, type TradeSide } from "../components/Dashboard/account-data";
@@ -41,7 +42,15 @@ function useDashboardState(dark: boolean, onSessionExpired: () => void) {
   const chartAssets = catalog.data ?? assets;
   const visibleChartSymbol = chartAssets.some((asset) => asset.symbol === chartSymbol)
     ? chartSymbol : chartAssets[0]?.symbol ?? "";
-  const refresh = () => setRevision((value) => value + 1);
+  const refresh = useCallback(() => setRevision((value) => value + 1), []);
+  const nextLoanDueAt = portfolio.data?.nextLoanDueAt;
+  useEffect(() => {
+    if (!nextLoanDueAt || portfolio.loading) return;
+    const untilDue = Date.parse(nextLoanDueAt) - Date.now();
+    const delay = untilDue >= 0 ? Math.min(15_000, untilDue + 100) : 5_000;
+    const timer = window.setTimeout(refresh, delay);
+    return () => window.clearTimeout(timer);
+  }, [nextLoanDueAt, portfolio.loading, revision, refresh]);
   const tradeCompleted = () => {
     setTradePage(1);
     refresh();
@@ -50,7 +59,7 @@ function useDashboardState(dark: boolean, onSessionExpired: () => void) {
   const currency = wallet.data?.currency ?? balance?.currency ?? "USD";
   return { dark, portfolio, market, catalog, wallet, ledger, trades, tradePage, setTradePage,
     refreshing, assets, chartAssets, visibleChartSymbol, setChartSymbol, selection, setSelection,
-    refresh, tradeCompleted, balance, currency, onSessionExpired };
+    revision, refresh, tradeCompleted, balance, currency, onSessionExpired };
 }
 
 const DashboardContext = createContext<ReturnType<typeof useDashboardState> | null>(null);
@@ -65,10 +74,12 @@ export function AppLayout({ children, name, dark, themeControl, busy, error, onL
   const pathname = usePathname();
   const route = routes.find(({ href }) => href === pathname) ?? routes[0];
   const state = useDashboardState(dark, onSessionExpired);
+  const [dismissedLiquidation, setDismissedLiquidation] = useState<string>();
+  const liquidation = state.wallet.data?.liquidation;
   return (
     <DashboardContext.Provider value={state}>
       <main className={dark ? "dashboard dark" : "dashboard"}>
-        <Sidebar name={name} />
+        <Sidebar name={name} balance={state.balance} />
         <div className="dashboard-workspace">
         <div className="dashboard-topbar">
           <div><h1>{route.label}</h1><p>{route.description}</p></div>
@@ -80,6 +91,12 @@ export function AppLayout({ children, name, dark, themeControl, busy, error, onL
           </div>
         </div>
         {error && <p className="dashboard-notice" role="alert">{error}</p>}
+        {liquidation && liquidation.id !== dismissedLiquidation && (
+          <div className="dashboard-notice bank-liquidation-notice" role="alert">
+            <p><strong>Liquidated!</strong> An overdue loan was settled from your cash and any holdings sold. <Link href="/bank">View loan history</Link></p>
+            <button type="button" className="dashboard-button" onClick={() => setDismissedLiquidation(liquidation.id)}>Dismiss</button>
+          </div>
+        )}
 
           {children}
         </div>

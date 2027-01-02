@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
       "/api/v1/auth/:path*",
       "/api/auth/send-otp",
       "/api/auth/verify-otp",
+      "/api/loans",
+      "/api/loans/:id/repay",
       "/api/v1/market/prices",
       "/api/v1/market/assets",
       "/api/v1/market/candles",
