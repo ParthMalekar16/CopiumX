@@ -5,8 +5,20 @@ import { usePathname } from "next/navigation";
 import { routes, type DashboardPath } from "../../layouts/routes";
 import { money, type Portfolio } from "../Dashboard/dashboard-data";
 
-export function Sidebar({ name, balance }: { name: string; balance?: Portfolio }) {
+export function DashboardNavigation({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  return (
+    <nav className="dashboard-navigation" aria-label="Dashboard navigation">
+      {routes.map(({ href, label, icon: Icon }) => (
+        <Link key={href} href={href} onClick={onNavigate} aria-current={pathname === href ? "page" : undefined}>
+          <Icon size={18} aria-hidden="true" /> {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export function Sidebar({ name, balance }: { name: string; balance?: Portfolio }) {
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
   const home: DashboardPath = "/";
 
@@ -33,13 +45,7 @@ export function Sidebar({ name, balance }: { name: string; balance?: Portfolio }
           Fake money. Real delusion.
         </span>
       </Link>
-      <nav aria-label="Dashboard navigation">
-        {routes.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>
-            <Icon size={18} aria-hidden="true" /> {label}
-          </Link>
-        ))}
-      </nav>
+      <DashboardNavigation />
       {balance && (
         <section className="dashboard-sidebar-worth" aria-label="Net worth summary">
           <span>Net worth</span>

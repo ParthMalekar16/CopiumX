@@ -54,8 +54,8 @@ main.dashboard.dark {
 
 .dashboard-sidebar .brand { margin: 0 0 38px 7px; text-decoration: none; color: var(--ink); font-size: 24px; }
 .dashboard-sidebar .brand::before { width: 33px; }
-.dashboard-sidebar nav { display: grid; gap: 7px; }
-.dashboard-sidebar nav a {
+.dashboard-navigation { display: grid; gap: 7px; }
+.dashboard-navigation a {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -65,8 +65,9 @@ main.dashboard.dark {
   color: var(--muted);
   font-weight: 700;
 }
-.dashboard-sidebar nav a:hover,
-.dashboard-sidebar nav a[aria-current="page"] { background: var(--soft); color: var(--ink); }
+.dashboard-navigation a:hover,
+.dashboard-navigation a[aria-current="page"] { background: var(--soft); color: var(--ink); }
+.dashboard-mobile-header { display: none; }
 .dashboard-sidebar-worth { margin-block: 16px; padding: 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
 .dashboard-sidebar-worth > span { display: block; margin-bottom: 4px; color: var(--muted); font-size: .75rem; }
 .dashboard-sidebar-worth > strong { display: block; margin-bottom: 9px; overflow-wrap: anywhere; }
@@ -456,15 +457,47 @@ main.dashboard.dark {
   .dashboard-summary { grid-template-columns: minmax(0, 2fr) minmax(176px, 1fr); }
   .dashboard-workspace { padding-inline: 20px; }
 }
-@media (max-width: 760px) {
-  main.dashboard { grid-template-columns: minmax(0, 1fr); }
-  .dashboard-sidebar { position: static; min-height: 0; padding: 12px 16px; border-inline-end: 0; border-bottom: 1px solid var(--line); flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; }
-  .dashboard-sidebar .brand { margin: 0; font-size: 20px; gap: 4px; }
-  .dashboard-sidebar .brand::before { width: 27px; }
-  .dashboard-sidebar nav { display: flex; flex-wrap: wrap; gap: 2px; }
-  .dashboard-sidebar nav a { padding: 8px; gap: 3px; font-size: .75rem; }
-  .dashboard-sidebar nav svg, .dashboard-profile { display: none; }
-  .dashboard-workspace { padding: 22px 14px 28px; }
+@media (width < 768px) {
+  main.dashboard { display: block; overflow-x: clip; }
+  .dashboard :is(.dashboard-sidebar, .dashboard-actions, .dashboard-topbar p, .dashboard-section-title p, .chart-quote small) { display: none; }
+  .dashboard-mobile-header { display: block; position: sticky; top: 0; z-index: 5; background: var(--ground); padding: 0 12px 8px; }
+  .dashboard-mobile-bar { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 8px; align-items: center; padding-block: 6px; }
+  .dashboard-mobile-bar .brand { justify-self: center; color: var(--ink); text-decoration: none; font-size: 21px; min-height: 40px; }
+  .dashboard-mobile-bar .brand::before { width: 28px; }
+  .dashboard-mobile-bar :is(.theme, .dashboard-button), .dashboard-mobile-worth-heading button, .dashboard-mobile-drawer-heading button { width: 40px; height: 40px; min-height: 40px; padding: 0; justify-content: center; }
+  .dashboard-mobile-worth { padding: 8px 12px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+  .dashboard-mobile-worth-heading, .dashboard-mobile-drawer-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .dashboard-mobile-worth-heading span { display: block; color: var(--muted); font-size: .75rem; }
+  .dashboard-mobile-worth-heading strong { display: block; font-size: 1.35rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .dashboard-mobile-worth p { color: var(--muted); font-size: .78rem; }
+  .dashboard-mobile-worth summary { display: flex; align-items: center; justify-content: space-between; min-height: 40px; color: var(--muted); font-size: .8rem; cursor: pointer; list-style: none; }
+  .dashboard-mobile-worth summary::-webkit-details-marker { display: none; }
+  .dashboard-mobile-worth details[open] summary svg { transform: rotate(180deg); }
+  .dashboard-mobile-worth dl { padding-bottom: 8px; border-top: 1px solid var(--line); font-size: .84rem; }
+  .dashboard-mobile-worth dl > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
+  .dashboard-mobile-worth a { display: inline-flex; align-items: center; min-height: 40px; color: inherit; }
+  .dashboard-mobile-drawer { position: fixed; inset: 0 auto 0 0; margin: 0; width: min(320px, 88vw); max-width: none; height: 100dvh; max-height: none; padding: 0; border: 0; background: var(--paper); color: var(--ink); overflow-y: auto; }
+  .dashboard-mobile-drawer::backdrop { background: #15101999; }
+  .dashboard-mobile-drawer-content { padding: 14px; min-height: 100%; display: grid; align-content: start; gap: 14px; }
+  .dashboard-mobile-drawer-heading strong { overflow-wrap: anywhere; }
+  .dashboard-mobile-drawer .dashboard-navigation { gap: 3px; }
+  .dashboard-mobile-drawer .dashboard-navigation a { min-height: 40px; }
+  body:has(.dashboard-mobile-drawer[open]) { overflow: hidden; }
+  .dashboard-workspace { padding: 6px 12px 24px; }
+  .dashboard-topbar { margin-bottom: 12px; }
+  .dashboard-topbar h1 { font-size: 1.65rem; }
+  .dashboard :is(.dashboard-summary, .dashboard-account-grid, .dashboard-trade-fields, .bank-tiers, .leaderboard-featured) { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .dashboard-panel { margin-top: 12px; }
+  .dashboard .dashboard-section-title { padding: 12px 14px; }
+  .dashboard .dashboard-empty, .bank-active-list, .bank-page .bank-form { padding-inline: 14px; }
+  .dashboard .dashboard-trade-form, .dashboard-wallet-body { padding-inline: 14px; }
+  .dashboard-table-wrap { max-width: 100%; overscroll-behavior-inline: contain; }
+  .dashboard :is(button, select, input:not([type="radio"]), .dashboard-text-link) { min-height: 40px; }
+  .dashboard :is(input:not([type="radio"]), select) { min-width: 0; font-size: 16px; }
+  .dashboard [id] { scroll-margin-top: 165px; }
+  .dashboard .dashboard-balance { padding: 12px 14px; }
+  .dashboard-balance :is(.dashboard-balance-heading, .dashboard-total, .dashboard-balance-status), .dashboard-balances > div:not(:last-child) { display: none; }
+  .dashboard .dashboard-balances { display: block; margin: 0; padding: 0; border: 0; }
 }
 @media (max-width: 510px) {
   .chart-heading, .chart-quote, .chart-toolbar, .chart-readout, .chart-footer, .chart-alert { padding-inline: 14px; }
